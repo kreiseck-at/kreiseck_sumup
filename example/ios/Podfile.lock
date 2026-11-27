@@ -1,0 +1,36 @@
+PODS:
+  - Flutter (1.0.0)
+  - kreiseck_sumup (1.0.0):
+    - Flutter
+    - SumUpSDK (= 6.2.1)
+  - shared_preferences_foundation (0.0.1):
+    - Flutter
+    - FlutterMacOS
+  - SumUpSDK (6.2.1)
+
+DEPENDENCIES:
+  - Flutter (from `Flutter`)
+  - kreiseck_sumup (from `.symlinks/plugins/kreiseck_sumup/ios`)
+  - shared_preferences_foundation (from `.symlinks/plugins/shared_preferences_foundation/darwin`)
+
+SPEC REPOS:
+  trunk:
+    - SumUpSDK
+
+EXTERNAL SOURCES:
+  Flutter:
+    :path: Flutter
+  kreiseck_sumup:
+    :path: ".symlinks/plugins/kreiseck_sumup/ios"
+  shared_preferences_foundation:
+    :path: ".symlinks/plugins/shared_preferences_foundation/darwin"
+
+SPEC CHECKSUMS:
+  Flutter: cabc95a1d2626b1b06e7179b784ebcf0c0cde467
+  kreiseck_sumup: b53c6e3b0455da9438c64f1aaf4ec49d5a9a646b
+  shared_preferences_foundation: 7036424c3d8ec98dfe75ff1667cb0cd531ec82bb
+  SumUpSDK: fbb6c1ddde8597bcbfc067cbc40f5b3d3b1e525b
+
+PODFILE CHECKSUM: 3c63482e143d1b91d2d2560aee9fb04ecc74ac7e
+
+COCOAPODS: 1.16.2

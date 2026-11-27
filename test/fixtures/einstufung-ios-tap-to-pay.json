@@ -1,0 +1,603 @@
+[
+  {
+    "fall": "Erfolg",
+    "roh": {
+      "erfolg": true,
+      "transaktionsCode": "TAAAA1234",
+      "betragCent": 1250,
+      "waehrung": "EUR",
+      "haendler": "MXXX0001",
+      "fremdKennung": "kk-test-1",
+      "iosStatus": "SUCCESSFUL"
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "bezahlt",
+    "grund": null
+  },
+  {
+    "fall": "Erfolg ohne Transaktionscode",
+    "roh": {
+      "erfolg": true,
+      "transaktionsCode": null,
+      "betragCent": 1250,
+      "waehrung": "EUR",
+      "haendler": "MXXX0001",
+      "fremdKennung": "kk-test-1"
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "unklar",
+    "grund": null
+  },
+  {
+    "fall": "Erfolg 1249 statt 1250",
+    "roh": {
+      "erfolg": true,
+      "transaktionsCode": "TAAAA1234",
+      "betragCent": 1249,
+      "waehrung": "EUR",
+      "haendler": "MXXX0001",
+      "fremdKennung": "kk-test-1"
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "unklar",
+    "grund": null,
+    "betragAbweichend": true
+  },
+  {
+    "fall": "Erfolg in CHF",
+    "roh": {
+      "erfolg": true,
+      "transaktionsCode": "TAAAA1234",
+      "betragCent": 1250,
+      "waehrung": "CHF",
+      "haendler": "MXXX0001",
+      "fremdKennung": "kk-test-1"
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "unklar",
+    "grund": null,
+    "betragAbweichend": true
+  },
+  {
+    "fall": "Erfolg mit fremder Kennung",
+    "roh": {
+      "erfolg": true,
+      "transaktionsCode": "TAAAA1234",
+      "betragCent": 1250,
+      "waehrung": "EUR",
+      "haendler": "MXXX0001",
+      "fremdKennung": "kk-anders"
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "unklar",
+    "grund": null
+  },
+  {
+    "fall": "FAILED",
+    "roh": {
+      "erfolg": false,
+      "transaktionsCode": "TAAAA1234",
+      "iosStatus": "FAILED"
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "abgelehnt",
+    "grund": null
+  },
+  {
+    "fall": "CANCELLED",
+    "roh": {
+      "erfolg": false,
+      "transaktionsCode": "TAAAA1234",
+      "iosStatus": "CANCELLED"
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "abgebrochen",
+    "grund": "vorDerKarte"
+  },
+  {
+    "fall": "Code mit Status SUCCESSFUL aber erfolg false",
+    "roh": {
+      "erfolg": false,
+      "transaktionsCode": "TAAAA1234",
+      "iosStatus": "SUCCESSFUL"
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "unklar",
+    "grund": null
+  },
+  {
+    "fall": "Code mit Status PROCESSING",
+    "roh": {
+      "erfolg": false,
+      "transaktionsCode": "TAAAA1234",
+      "iosStatus": "PROCESSING"
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "unklar",
+    "grund": null
+  },
+  {
+    "fall": "Code ohne Status",
+    "roh": {
+      "erfolg": false,
+      "transaktionsCode": "TAAAA1234"
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "unklar",
+    "grund": null
+  },
+  {
+    "fall": "Status FAILED mit fremder Kennung",
+    "roh": {
+      "erfolg": false,
+      "transaktionsCode": "TAAAA1234",
+      "iosStatus": "FAILED",
+      "fremdKennung": "kk-anders"
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "unklar",
+    "grund": null
+  },
+  {
+    "fall": "accountNotLoggedIn",
+    "roh": {
+      "erfolg": false,
+      "iosFehler": "accountNotLoggedIn",
+      "iosFehlerCode": 999
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "abgebrochen",
+    "grund": "nichtAngemeldet"
+  },
+  {
+    "fall": "invalidAccessToken",
+    "roh": {
+      "erfolg": false,
+      "iosFehler": "invalidAccessToken",
+      "iosFehlerCode": 999
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "abgebrochen",
+    "grund": "nichtAngemeldet"
+  },
+  {
+    "fall": "activationNeeded",
+    "roh": {
+      "erfolg": false,
+      "iosFehler": "activationNeeded",
+      "iosFehlerCode": 999
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "abgebrochen",
+    "grund": "einrichtung"
+  },
+  {
+    "fall": "accountIsLoggedIn",
+    "roh": {
+      "erfolg": false,
+      "iosFehler": "accountIsLoggedIn",
+      "iosFehlerCode": 999
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "abgebrochen",
+    "grund": "schonAngemeldet"
+  },
+  {
+    "fall": "checkoutInProgress",
+    "roh": {
+      "erfolg": false,
+      "iosFehler": "checkoutInProgress",
+      "iosFehlerCode": 999
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "abgebrochen",
+    "grund": "einrichtung"
+  },
+  {
+    "fall": "checkoutCurrencyCodeMismatch",
+    "roh": {
+      "erfolg": false,
+      "iosFehler": "checkoutCurrencyCodeMismatch",
+      "iosFehlerCode": 999
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "abgebrochen",
+    "grund": "einrichtung"
+  },
+  {
+    "fall": "invalidAmountDecimals",
+    "roh": {
+      "erfolg": false,
+      "iosFehler": "invalidAmountDecimals",
+      "iosFehlerCode": 999
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "abgebrochen",
+    "grund": "nachkommastellen"
+  },
+  {
+    "fall": "invalidProcessAs",
+    "roh": {
+      "erfolg": false,
+      "iosFehler": "invalidProcessAs",
+      "iosFehlerCode": 999
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "abgebrochen",
+    "grund": "einrichtung"
+  },
+  {
+    "fall": "invalidNumberOfInstallments",
+    "roh": {
+      "erfolg": false,
+      "iosFehler": "invalidNumberOfInstallments",
+      "iosFehlerCode": 999
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "abgebrochen",
+    "grund": "einrichtung"
+  },
+  {
+    "fall": "duplicateForeignID",
+    "roh": {
+      "erfolg": false,
+      "iosFehler": "duplicateForeignID"
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "unklar",
+    "grund": null
+  },
+  {
+    "fall": "fremd",
+    "roh": {
+      "erfolg": false,
+      "iosFehler": "fremd",
+      "iosFehlerCode": 55
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "unklar",
+    "grund": null
+  },
+  {
+    "fall": "unbekannter Name",
+    "roh": {
+      "erfolg": false,
+      "iosFehler": "neuerFehler2027"
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "unklar",
+    "grund": null
+  },
+  {
+    "fall": "kein Fehler, nicht ohne Ergebnis",
+    "roh": {
+      "erfolg": false
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "abgebrochen",
+    "grund": "vorDerKarte"
+  },
+  {
+    "fall": "ohne Ergebnis",
+    "roh": {
+      "ohneErgebnis": true
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "unklar",
+    "grund": null
+  },
+  {
+    "fall": "ohne Ergebnis mit Fehlername",
+    "roh": {
+      "ohneErgebnis": true,
+      "iosFehler": "activationNeeded"
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "abgebrochen",
+    "grund": "einrichtung"
+  },
+  {
+    "fall": "laeuft schon",
+    "roh": {
+      "laeuftSchon": true
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "abgebrochen",
+    "grund": "laeuftSchon"
+  },
+  {
+    "fall": "kein Fenster",
+    "roh": {
+      "keinFenster": true
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "abgebrochen",
+    "grund": "keinFenster"
+  },
+  {
+    "fall": "TTP 102",
+    "roh": {
+      "erfolg": false,
+      "iosFehler": "fremd",
+      "iosFehlerCode": 102
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "unklar",
+    "grund": null
+  },
+  {
+    "fall": "TTP 101 mit Transaktionscode bleibt Statuspfad",
+    "roh": {
+      "erfolg": false,
+      "transaktionsCode": "TAAAA1234",
+      "iosStatus": "FAILED",
+      "iosFehlerCode": 101
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "abgelehnt",
+    "grund": null
+  },
+  {
+    "fall": "TTP 101 mit fremder Kennung",
+    "roh": {
+      "erfolg": false,
+      "iosFehlerCode": 101,
+      "fremdKennung": "kk-anders"
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "unklar",
+    "grund": null
+  },
+  {
+    "fall": "TTP 101 SumUp-Bereich",
+    "roh": {
+      "erfolg": false,
+      "iosFehler": "code101",
+      "iosFehlerCode": 101
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "abgebrochen",
+    "grund": "tapToPayAktivierung"
+  },
+  {
+    "fall": "TTP 101 fremder Fehlerbereich",
+    "roh": {
+      "erfolg": false,
+      "iosFehler": "fremd",
+      "iosFehlerCode": 101
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "unklar",
+    "grund": null
+  },
+  {
+    "fall": "TTP 103 SumUp-Bereich",
+    "roh": {
+      "erfolg": false,
+      "iosFehler": "code103",
+      "iosFehlerCode": 103
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "abgebrochen",
+    "grund": "geraetUngeeignet"
+  },
+  {
+    "fall": "TTP 103 fremder Fehlerbereich",
+    "roh": {
+      "erfolg": false,
+      "iosFehler": "fremd",
+      "iosFehlerCode": 103
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "unklar",
+    "grund": null
+  },
+  {
+    "fall": "TTP 104 SumUp-Bereich",
+    "roh": {
+      "erfolg": false,
+      "iosFehler": "code104",
+      "iosFehlerCode": 104
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "abgebrochen",
+    "grund": "osZuAlt"
+  },
+  {
+    "fall": "TTP 104 fremder Fehlerbereich",
+    "roh": {
+      "erfolg": false,
+      "iosFehler": "fremd",
+      "iosFehlerCode": 104
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "unklar",
+    "grund": null
+  },
+  {
+    "fall": "TTP 101 ohne Fehlername folgt Regel 5",
+    "roh": {
+      "erfolg": false,
+      "iosFehlerCode": 101
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "abgebrochen",
+    "grund": "vorDerKarte"
+  },
+  {
+    "fall": "Rückruf ohne Ergebnis und ohne Fehler",
+    "roh": {},
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "unklar",
+    "grund": null
+  },
+  {
+    "fall": "TTP 101 ohne Fehlername und ohne Ergebnis",
+    "roh": {
+      "iosFehlerCode": 101
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "unklar",
+    "grund": null
+  }
+]

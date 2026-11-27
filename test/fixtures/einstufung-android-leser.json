@@ -1,0 +1,557 @@
+[
+  {
+    "fall": "Erfolg",
+    "roh": {
+      "erfolg": true,
+      "transaktionsCode": "TAAAA1234",
+      "betragCent": 1250,
+      "waehrung": "EUR",
+      "haendler": "MXXX0001",
+      "fremdKennung": "kk-test-1",
+      "androidCode": 1
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "bezahlt",
+    "grund": null
+  },
+  {
+    "fall": "Erfolg ohne Kennung im Ergebnis",
+    "roh": {
+      "erfolg": true,
+      "transaktionsCode": "TAAAA1234",
+      "betragCent": 1250,
+      "waehrung": "EUR",
+      "haendler": "MXXX0001",
+      "fremdKennung": null,
+      "androidCode": 1
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "bezahlt",
+    "grund": null
+  },
+  {
+    "fall": "Erfolg ohne Betrag und Waehrung",
+    "roh": {
+      "erfolg": true,
+      "transaktionsCode": "TAAAA1234",
+      "betragCent": null,
+      "waehrung": null,
+      "haendler": "MXXX0001",
+      "fremdKennung": "kk-test-1",
+      "androidCode": 1
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "bezahlt",
+    "grund": null
+  },
+  {
+    "fall": "Erfolg Waehrung klein geschrieben",
+    "roh": {
+      "erfolg": true,
+      "transaktionsCode": "TAAAA1234",
+      "betragCent": 1250,
+      "waehrung": "eur",
+      "haendler": "MXXX0001",
+      "fremdKennung": "kk-test-1",
+      "androidCode": 1
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "bezahlt",
+    "grund": null
+  },
+  {
+    "fall": "Erfolg ohne Transaktionscode",
+    "roh": {
+      "erfolg": true,
+      "transaktionsCode": null,
+      "betragCent": 1250,
+      "waehrung": "EUR",
+      "haendler": "MXXX0001",
+      "fremdKennung": "kk-test-1",
+      "androidCode": 1
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "unklar",
+    "grund": null
+  },
+  {
+    "fall": "Erfolg 1249 statt 1250",
+    "roh": {
+      "erfolg": true,
+      "transaktionsCode": "TAAAA1234",
+      "betragCent": 1249,
+      "waehrung": "EUR",
+      "haendler": "MXXX0001",
+      "fremdKennung": "kk-test-1",
+      "androidCode": 1
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "unklar",
+    "grund": null,
+    "betragAbweichend": true
+  },
+  {
+    "fall": "Erfolg in CHF",
+    "roh": {
+      "erfolg": true,
+      "transaktionsCode": "TAAAA1234",
+      "betragCent": 1250,
+      "waehrung": "CHF",
+      "haendler": "MXXX0001",
+      "fremdKennung": "kk-test-1",
+      "androidCode": 1
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "unklar",
+    "grund": null,
+    "betragAbweichend": true
+  },
+  {
+    "fall": "Erfolg mit fremder Kennung",
+    "roh": {
+      "erfolg": true,
+      "transaktionsCode": "TAAAA1234",
+      "betragCent": 1250,
+      "waehrung": "EUR",
+      "haendler": "MXXX0001",
+      "fremdKennung": "kk-anders",
+      "androidCode": 1
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "unklar",
+    "grund": null
+  },
+  {
+    "fall": "Fehler mit fremder Kennung (Code 2)",
+    "roh": {
+      "erfolg": false,
+      "fremdKennung": "kk-anders",
+      "androidCode": 2
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "unklar",
+    "grund": null
+  },
+  {
+    "fall": "Code 1 ohne Erfolg",
+    "roh": {
+      "erfolg": false,
+      "androidCode": 1
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "unklar",
+    "grund": null
+  },
+  {
+    "fall": "Code 1 mit erfolg null",
+    "roh": {
+      "androidCode": 1
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "unklar",
+    "grund": null
+  },
+  {
+    "fall": "Code 2",
+    "roh": {
+      "erfolg": false,
+      "androidCode": 2
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "abgelehnt",
+    "grund": null
+  },
+  {
+    "fall": "Code 3",
+    "roh": {
+      "erfolg": false,
+      "androidCode": 3
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "abgebrochen",
+    "grund": "standortFehlt"
+  },
+  {
+    "fall": "Code 4",
+    "roh": {
+      "erfolg": false,
+      "androidCode": 4
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "abgebrochen",
+    "grund": "auftragUngueltig"
+  },
+  {
+    "fall": "Code 5",
+    "roh": {
+      "erfolg": false,
+      "androidCode": 5
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "abgebrochen",
+    "grund": "nichtAngemeldet"
+  },
+  {
+    "fall": "Code 6",
+    "roh": {
+      "erfolg": false,
+      "androidCode": 6
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "abgebrochen",
+    "grund": "keineVerbindung"
+  },
+  {
+    "fall": "Code 7",
+    "roh": {
+      "erfolg": false,
+      "androidCode": 7
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "abgebrochen",
+    "grund": "keineBerechtigung"
+  },
+  {
+    "fall": "Code 8",
+    "roh": {
+      "erfolg": false,
+      "androidCode": 8
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "abgebrochen",
+    "grund": "nichtAngemeldet"
+  },
+  {
+    "fall": "Code 9",
+    "roh": {
+      "erfolg": false,
+      "androidCode": 9
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "unklar",
+    "grund": null
+  },
+  {
+    "fall": "Code 10",
+    "roh": {
+      "erfolg": false,
+      "androidCode": 10
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "abgebrochen",
+    "grund": "keyUngueltig"
+  },
+  {
+    "fall": "Code 11",
+    "roh": {
+      "erfolg": false,
+      "androidCode": 11
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "abgebrochen",
+    "grund": "schonAngemeldet"
+  },
+  {
+    "fall": "Code 12",
+    "roh": {
+      "erfolg": false,
+      "androidCode": 12
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "abgebrochen",
+    "grund": "nachkommastellen"
+  },
+  {
+    "fall": "Code 13",
+    "roh": {
+      "erfolg": false,
+      "androidCode": 13
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "abgebrochen",
+    "grund": "osZuAlt"
+  },
+  {
+    "fall": "Code 14",
+    "roh": {
+      "erfolg": false,
+      "androidCode": 14
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "abgebrochen",
+    "grund": "leserAus"
+  },
+  {
+    "fall": "Code 15",
+    "roh": {
+      "erfolg": false,
+      "androidCode": 15
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "unklar",
+    "grund": null
+  },
+  {
+    "fall": "Code 3 mit erfolg null",
+    "roh": {
+      "androidCode": 3
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "abgebrochen",
+    "grund": "standortFehlt"
+  },
+  {
+    "fall": "Code 99 unbekannt",
+    "roh": {
+      "erfolg": false,
+      "androidCode": 99
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "unklar",
+    "grund": null
+  },
+  {
+    "fall": "Code 0",
+    "roh": {
+      "erfolg": false,
+      "androidCode": 0
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "unklar",
+    "grund": null
+  },
+  {
+    "fall": "Code null",
+    "roh": {
+      "erfolg": false
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "unklar",
+    "grund": null
+  },
+  {
+    "fall": "ohne Ergebnis",
+    "roh": {
+      "ohneErgebnis": true
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "unklar",
+    "grund": null
+  },
+  {
+    "fall": "laeuft schon",
+    "roh": {
+      "laeuftSchon": true
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "abgebrochen",
+    "grund": "laeuftSchon"
+  },
+  {
+    "fall": "kein Fenster",
+    "roh": {
+      "keinFenster": true
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "abgebrochen",
+    "grund": "keinFenster"
+  },
+  {
+    "fall": "laeuft schon vor fremder Kennung",
+    "roh": {
+      "laeuftSchon": true,
+      "fremdKennung": "kk-anders"
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "abgebrochen",
+    "grund": "laeuftSchon"
+  },
+  {
+    "fall": "Erfolg mit leerem Transaktionscode",
+    "roh": {
+      "erfolg": true,
+      "transaktionsCode": "",
+      "betragCent": 1250,
+      "waehrung": "EUR",
+      "haendler": "MXXX0001",
+      "fremdKennung": "kk-test-1",
+      "androidCode": 1
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "unklar",
+    "grund": null
+  },
+  {
+    "fall": "Erfolg mit Leerzeichen als Transaktionscode",
+    "roh": {
+      "erfolg": true,
+      "transaktionsCode": "  ",
+      "betragCent": 1250,
+      "waehrung": "EUR",
+      "haendler": "MXXX0001",
+      "fremdKennung": "kk-test-1",
+      "androidCode": 1
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "unklar",
+    "grund": null
+  },
+  {
+    "fall": "Erfolg mit Code, ohne androidCode",
+    "roh": {
+      "erfolg": true,
+      "transaktionsCode": "TAAAA1234",
+      "betragCent": 1250,
+      "waehrung": "EUR",
+      "haendler": "MXXX0001",
+      "fremdKennung": "kk-test-1"
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "bezahlt",
+    "grund": null
+  }
+]

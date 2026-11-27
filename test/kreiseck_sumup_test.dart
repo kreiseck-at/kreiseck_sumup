@@ -1,0 +1,187 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:kreiseck_sumup/kreiseck_sumup.dart';
+import 'package:kreiseck_sumup/src/nativ.g.dart';
+
+class _FalschesNativ implements SumupNativ {
+  final aufrufe = <String>[];
+  Future<ZahlungRoh> Function(ZahlAuftrag)? kassierenAntwort;
+  ZahlungRoh? spaet;
+  Object? speicherFehler;
+  Object? standFehler;
+  TapToPayRoh stand = TapToPayRoh(eingebaut: true);
+
+  @override
+  Future<bool> starten(String affiliateKey) async {
+    aufrufe.add('starten');
+    return true;
+  }
+
+  @override
+  Future<ZahlungRoh> kassieren(ZahlAuftrag auftrag) {
+    aufrufe.add('kassieren');
+    return kassierenAntwort!(auftrag);
+  }
+
+  @override
+  Future<SpeicherDaten> speicher() async {
+    aufrufe.add('speicher');
+    if (speicherFehler != null) throw speicherFehler!;
+    return SpeicherDaten(lesbar: true, anmeldung: true);
+  }
+
+  @override
+  Future<TapToPayRoh> tapToPayStand() async {
+    aufrufe.add('tapToPayStand');
+    if (standFehler != null) throw standFehler!;
+    return stand;
+  }
+
+  @override
+  Future<ZahlungRoh?> spaetesErgebnis(String fremdKennung) async => spaet;
+
+  @override
+  dynamic noSuchMethod(Invocation i) => throw UnimplementedError('${i.memberName}');
+}
+
+ZahlungRoh _erfolg() => ZahlungRoh(
+      erfolg: true,
+      transaktionsCode: 'TX1',
+      betragCent: 500,
+      waehrung: 'EUR',
+      fremdKennung: 'k1',
+      androidCode: 1,
+      ohneErgebnis: false,
+      keinFenster: false,
+      laeuftSchon: false,
+      transaktion: <String?, Object?>{},
+    );
+
+const _auftrag = SumupAuftrag(betragCent: 500, fremdKennung: 'k1');
+
+Future<(KreiseckSumup, _FalschesNativ)> _gestartet() async {
+  final n = _FalschesNativ();
+  final s = KreiseckSumup(nativ: n, plattform: SumupPlattform.android);
+  await s.starten(affiliateKey: 'key');
+  n.aufrufe.clear();
+  return (s, n);
+}
+
+void main() {
+  test('kassieren vor starten wirft SumupNichtGestartet und ruft nichts nativ', () async {
+    final n = _FalschesNativ();
+    final s = KreiseckSumup(nativ: n, plattform: SumupPlattform.android);
+    await expectLater(s.kassieren(_auftrag), throwsA(isA<SumupNichtGestartet>()));
+    expect(n.aufrufe, isEmpty);
+  });
+
+  test('kassieren mit betragCent 0 gibt Abgebrochen(auftragUngueltig) ohne nativen Aufruf', () async {
+    final (s, n) = await _gestartet();
+    final a = await s.kassieren(const SumupAuftrag(betragCent: 0, fremdKennung: 'k'));
+    expect(a, isA<SumupAbgebrochen>());
+    expect((a as SumupAbgebrochen).grund, SumupGrund.auftragUngueltig);
+    expect(n.aufrufe, isEmpty);
+  });
+
+  test('zweites kassieren waehrend eines laeuft gibt Abgebrochen(laeuftSchon)', () async {
+    final (s, n) = await _gestartet();
+    final c = Completer<ZahlungRoh>();
+    n.kassierenAntwort = (_) => c.future;
+    final erste = s.kassieren(_auftrag);
+    final zweite = await s.kassieren(_auftrag);
+    expect((zweite as SumupAbgebrochen).grund, SumupGrund.laeuftSchon);
+    expect(n.aufrufe, ['kassieren']);
+    c.complete(_erfolg());
+    expect(await erste, isA<SumupBezahlt>());
+    // Sperre ist wieder frei.
+    n.kassierenAntwort = (_) async => _erfolg();
+    expect(await s.kassieren(_auftrag), isA<SumupBezahlt>());
+  });
+
+  test('PlatformException beim kassieren gibt SumupUnklar', () async {
+    final (s, n) = await _gestartet();
+    n.kassierenAntwort = (_) => throw PlatformException(code: 'x');
+    expect(await s.kassieren(_auftrag), isA<SumupUnklar>());
+    n.kassierenAntwort = (_) => throw MissingPluginException();
+    expect(await s.kassieren(_auftrag), isA<SumupUnklar>());
+  });
+
+  test('starten mit gleichem Key zweimal ruft nativ einmal', () async {
+    final n = _FalschesNativ();
+    final s = KreiseckSumup(nativ: n, plattform: SumupPlattform.android);
+    expect(await s.starten(affiliateKey: 'a'), isTrue);
+    expect(await s.starten(affiliateKey: 'a'), isTrue);
+    expect(n.aufrufe, ['starten']);
+  });
+
+  test('anderer Key nach Start gibt false', () async {
+    final n = _FalschesNativ();
+    final s = KreiseckSumup(nativ: n, plattform: SumupPlattform.android);
+    await s.starten(affiliateKey: 'a');
+    expect(await s.starten(affiliateKey: 'b'), isFalse);
+    expect(n.aufrufe, ['starten']);
+  });
+
+  test('speicher bei PlatformException gibt lesbar false', () async {
+    final (s, n) = await _gestartet();
+    n.speicherFehler = PlatformException(code: 'x');
+    expect((await s.speicher()).lesbar, isFalse);
+  });
+
+  group('tapToPayStand', () {
+    Future<TapToPayStand> stand(TapToPayRoh r) async {
+      final (s, n) = await _gestartet();
+      n.stand = r;
+      return s.tapToPayStand();
+    }
+
+    test('eingebaut false', () async {
+      expect(await stand(TapToPayRoh(eingebaut: false)), TapToPayStand.nichtEingebaut);
+    });
+    test('verfuegbar true, aktiviert false', () async {
+      expect(await stand(TapToPayRoh(eingebaut: true, verfuegbar: true, aktiviert: false)),
+          TapToPayStand.aktivierungNoetig);
+    });
+    test('103', () async {
+      expect(
+          await stand(TapToPayRoh(
+              eingebaut: true, iosFehler: 'tapToPay', iosFehlerCode: 103)),
+          TapToPayStand.geraetUngeeignet);
+    });
+    test('nicht angemeldet, land nicht frei, bereit', () async {
+      expect(await stand(TapToPayRoh(eingebaut: true, iosFehler: 'accountNotLoggedIn')),
+          TapToPayStand.nichtAngemeldet);
+      expect(await stand(TapToPayRoh(eingebaut: true, verfuegbar: false)),
+          TapToPayStand.landNichtFrei);
+      expect(await stand(TapToPayRoh(eingebaut: true, verfuegbar: true, aktiviert: true)),
+          TapToPayStand.bereit);
+      expect(await stand(TapToPayRoh(eingebaut: true)), TapToPayStand.unbekannt);
+    });
+    test('SDK-Fehler ohne Bool-Werte ist unbekannt, 101 braucht Aktivierung', () async {
+      expect(
+          await stand(TapToPayRoh(eingebaut: true, iosFehler: 'code105', iosFehlerCode: 105)),
+          TapToPayStand.unbekannt);
+      expect(
+          await stand(TapToPayRoh(eingebaut: true, iosFehler: 'fremd', iosFehlerCode: 7)),
+          TapToPayStand.unbekannt);
+      expect(
+          await stand(TapToPayRoh(
+              eingebaut: true, iosFehler: 'tapToPayActivationNeeded', iosFehlerCode: 101)),
+          TapToPayStand.aktivierungNoetig);
+    });
+    test('PlatformException', () async {
+      final (s, n) = await _gestartet();
+      n.standFehler = PlatformException(code: 'x');
+      expect(await s.tapToPayStand(), TapToPayStand.unbekannt);
+    });
+  });
+
+  test('spaetesErgebnis stuft wie kassieren ein', () async {
+    final (s, n) = await _gestartet();
+    expect(await s.spaetesErgebnis(_auftrag), isNull);
+    n.spaet = _erfolg();
+    expect(await s.spaetesErgebnis(_auftrag), isA<SumupBezahlt>());
+  });
+}
