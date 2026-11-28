@@ -1,3 +1,8 @@
+## 1.0.1
+
+- Android: `play-services-location` wird mitgeliefert. Das SumUp-SDK braucht den Standortdienst; ohne ihn stürzte
+  das Anmeldefenster ab, sobald die App die Standortfreigabe hatte.
+
 ## 1.0.0
 
 - Sichere Dart-Schicht `KreiseckSumup` über den SumUp-SDKs (Android 6.0.0, iOS 6.2.1).

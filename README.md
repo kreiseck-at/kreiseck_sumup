@@ -31,6 +31,7 @@ Android:
 - Das Maven-Repository `https://maven.sumup.com/releases` muss in den Repositories der App stehen
   (siehe `example/android`).
 - Ab Android 12 holt die App vor der Anmeldung die Standortberechtigung ein (das SDK verlangt sie).
+- Den Standortdienst von Google Play (`play-services-location`), den das SDK zur Laufzeit braucht, bringt das Paket mit.
 - Android-Tap-to-Pay folgt; `tapToPayStand()` meldet auf Android `nichtEingebaut`.
 
 iOS:

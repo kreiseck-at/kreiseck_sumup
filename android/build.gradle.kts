@@ -76,6 +76,9 @@ dependencies {
     // Das SumUp-SDK; die App braucht dazu die Compose-BOM und Desugaring (siehe README).
     implementation(platform("androidx.compose:compose-bom:2024.09.00"))
     implementation("com.sumup:merchant-sdk:6.0.0")
+    // Das SDK ruft den Standortdienst auf, bringt ihn aber nicht mit: ohne ihn
+    // stürzt das Anmeldefenster ab, sobald die App die Standortfreigabe hat.
+    implementation("com.google.android.gms:play-services-location:21.3.0")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.14.1")
     testImplementation("androidx.test:core:1.6.1")

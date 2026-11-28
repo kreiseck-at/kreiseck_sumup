@@ -1,6 +1,6 @@
 name: kreiseck_sumup
 description: "Flutter-Plugin über die nativen SumUp-SDKs (Kartenleser und Tap to Pay)."
-version: 1.0.0
+version: 1.0.1
 homepage: https://kreiseck.com
 repository: https://github.com/kreiseck-at/kreiseck_sumup
 

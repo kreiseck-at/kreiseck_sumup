@@ -4,7 +4,7 @@
 #
 Pod::Spec.new do |s|
   s.name             = 'kreiseck_sumup'
-  s.version          = '1.0.0'
+  s.version          = '1.0.1'
   s.summary          = 'Flutter-Plugin über das SumUp-SDK für Kartenleser und Tap to Pay on iPhone.'
   s.description      = <<-DESC
 Flutter-Plugin über das SumUp-SDK: Kartenleser und Tap to Pay on iPhone.
