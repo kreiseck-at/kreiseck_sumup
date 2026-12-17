@@ -23,6 +23,8 @@ enum SumupGrund {
   laeuftSchon,
   vorDerKarte,
   abgelehnt,
+  nfcAus,
+  sicherheitspruefung,
 }
 
 /// Ausgang einer Kartenzahlung. Im Zweifel [SumupUnklar], nie "nichts abgebucht".
@@ -75,10 +77,20 @@ final class SumupAbgebrochen extends SumupAusgang {
 
 /// Ob bezahlt wurde, ist nicht sicher. Die App muss nachfragen.
 final class SumupUnklar extends SumupAusgang {
-  const SumupUnklar({this.code, this.iosFehler, this.betragAbweichend = false});
+  const SumupUnklar({
+    this.code,
+    this.iosFehler,
+    this.betragAbweichend = false,
+    this.transaktionsCode,
+    this.haendler,
+  });
   @override
   final int? code;
   final String? iosFehler;
+
+  /// Transaktionscode, falls das SDK einen meldete (zum Nachfragen bei SumUp).
+  final String? transaktionsCode;
+  final String? haendler;
 
   /// Erfolg gemeldet, aber Betrag oder Währung weichen vom Auftrag ab.
   final bool betragAbweichend;

@@ -51,6 +51,9 @@ public class KreiseckSumupPlugin: NSObject, FlutterPlugin, SumupNativ {
   /// iOS beendet den Prozess mit der App: es gibt kein Ergebnis nachzuliefern.
   func spaetesErgebnis(fremdKennung: String) throws -> ZahlungRoh? { nil }
 
+  /// Nur Android-Tap-to-Pay braucht eine Token-Quelle; iOS meldet sich per Token oder Fenster an.
+  func tapToPayQuelle(gesetzt: Bool) throws {}
+
   // MARK: Anmelden
 
   func mitTokenAnmelden(accessToken: String) async throws -> AnmeldungRoh {
@@ -159,7 +162,7 @@ public class KreiseckSumupPlugin: NSObject, FlutterPlugin, SumupNativ {
   {
     ZahlungRoh(
       iosFehler: iosFehler, ohneErgebnis: false, keinFenster: keinFenster, laeuftSchon: laeuftSchon,
-      transaktion: [:])
+      transaktion: [:], ttpKarteGesehen: false)
   }
 
   private static func tapToPayPruefen(_ fertig: @escaping (TapToPayRoh) -> Void) {

@@ -271,4 +271,6 @@ class KreiseckSumupPlugin(
   }
 
   override fun spaetesErgebnis(fremdKennung: String): ZahlungRoh? = Vorgaenge.spaet(fremdKennung)
+
+  override fun tapToPayQuelle(gesetzt: Boolean) {}
 }

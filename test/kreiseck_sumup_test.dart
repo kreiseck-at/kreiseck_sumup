@@ -57,6 +57,7 @@ ZahlungRoh _erfolg() => ZahlungRoh(
       keinFenster: false,
       laeuftSchon: false,
       transaktion: <String?, Object?>{},
+      ttpKarteGesehen: false,
     );
 
 const _auftrag = SumupAuftrag(betragCent: 500, fremdKennung: 'k1');

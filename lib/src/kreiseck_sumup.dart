@@ -20,6 +20,13 @@ enum TapToPayStand {
   aktivierungNoetig,
   bereit,
   unbekannt,
+
+  /// Android: NFC ist ausgeschaltet.
+  nfcAus,
+
+  /// Android: das Gerät besteht die Sicherheitsprüfung des SDK nicht
+  /// (Entwickleroptionen, USB-Debugging, debugbarer Bau).
+  sicherheitspruefung,
 }
 
 /// Ergebnis einer Anmeldung.

@@ -78,6 +78,7 @@ internal fun leereZahlung(
   keinFenster = keinFenster,
   laeuftSchon = laeuftSchon,
   transaktion = emptyMap(),
+  ttpKarteGesehen = false,
 )
 
 /** Rohwerte aus den Extras der Zahlungs-Activity; keine Bewertung. */
@@ -102,6 +103,7 @@ fun zahlungAuslesen(resultCode: Int?, txCode: String?, tx: TxFelder?): ZahlungRo
     keinFenster = false,
     laeuftSchon = false,
     transaktion = transaktion,
+    ttpKarteGesehen = false,
   )
 }
 

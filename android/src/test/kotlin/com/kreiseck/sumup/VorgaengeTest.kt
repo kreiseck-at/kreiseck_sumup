@@ -13,7 +13,7 @@ class VorgaengeTest {
 
   private fun roh(kennung: String) = ZahlungRoh(
     fremdKennung = kennung, ohneErgebnis = true, keinFenster = false, laeuftSchon = false,
-    transaktion = emptyMap(),
+    transaktion = emptyMap(), ttpKarteGesehen = false,
   )
 
   @Test
