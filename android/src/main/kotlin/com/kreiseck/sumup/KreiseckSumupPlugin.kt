@@ -33,7 +33,6 @@ class KreiseckSumupPlugin internal constructor(
   private var bindung: ActivityPluginBinding? = null
   private var bote: BinaryMessenger? = null
   private var quelleGesetzt = false
-  private var torSpeicher: TapToPayTor? = null
 
   companion object {
     @Volatile
@@ -280,13 +279,8 @@ class KreiseckSumupPlugin internal constructor(
     TapToPayRoh(eingebaut = true, androidGrund = grund, androidCode = code?.toLong())
 
   private fun tor(): TapToPayTor? {
-    torSpeicher?.let { return it }
     val ctx = kontext ?: return null
-    return try {
-      ttp(ctx)?.also { torSpeicher = it }
-    } catch (fehler: Throwable) {
-      null
-    }
+    return TtpStart.tor { ttp(ctx) }
   }
 
   private suspend fun tapToPayBeenden() {

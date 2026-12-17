@@ -7,7 +7,8 @@ import kotlinx.coroutines.withContext
 
 /**
  * Höchstens ein Start des Tap-to-Pay-SDK je Prozess. Ein gescheiterter Start wird nicht
- * gemerkt; der nächste Stand versucht es neu.
+ * gemerkt; der nächste Stand versucht es neu. Das SDK-Objekt lebt ebenso je Prozess: eine neue
+ * Flutter-Engine muss dasselbe, schon gestartete Objekt nutzen.
  */
 internal object TtpStart {
   /** Das SDK meldet: schon gestartet. */
@@ -17,6 +18,18 @@ internal object TtpStart {
 
   @Volatile
   private var gestartet = false
+  private var torSpeicher: TapToPayTor? = null
+
+  /** Das SDK-Objekt dieses Prozesses; `null`, wenn es sich nicht erzeugen lässt. */
+  @Synchronized
+  fun tor(erzeugen: () -> TapToPayTor?): TapToPayTor? {
+    torSpeicher?.let { return it }
+    return try {
+      erzeugen()?.also { torSpeicher = it }
+    } catch (fehler: Throwable) {
+      null
+    }
+  }
 
   val istGestartet: Boolean get() = gestartet
 
@@ -50,7 +63,9 @@ internal object TtpStart {
     }
   }
 
+  @Synchronized
   internal fun zuruecksetzen() {
     gestartet = false
+    torSpeicher = null
   }
 }

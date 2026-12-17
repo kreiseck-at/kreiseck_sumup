@@ -142,6 +142,18 @@ class TapToPayStandTest {
   }
 
   @Test
+  fun `neue Engine nutzt dasselbe SDK-Objekt und startet nicht erneut`() {
+    stand()
+    val zweite = KreiseckSumupPlugin(sdk, { erzeugt++; FalschesTapToPayTor() }, true, halter)
+    zweite.kontext = context
+    zweite.tapToPayQuelle(true)
+    assertEquals(true, runBlocking { zweite.tapToPayStand() }.verfuegbar)
+    runBlocking { zweite.abmelden() }
+    assertEquals(1, erzeugt)
+    assertEquals(listOf("init", "beenden"), tor.aufrufe)
+  }
+
+  @Test
   fun `Aktivieren ist auf Android der Stand`() {
     val r = runBlocking { plugin.tapToPayAktivieren() }
     assertEquals(true, r.verfuegbar)
