@@ -2,30 +2,57 @@ package com.kreiseck.sumup
 
 import android.app.Activity
 import android.content.Context
+import android.content.pm.PackageManager
+import android.nfc.NfcAdapter
 import androidx.test.core.app.ApplicationProvider
 import io.flutter.embedding.engine.plugins.activity.ActivityPluginBinding
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.Mockito
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowNfcAdapter
 
 @RunWith(RobolectricTestRunner::class)
 class KassierenTapToPayTest {
   private val sdk = FalschesSdkTor()
+  private val tor = FalschesTapToPayTor()
+  private var erzeugt = 0
   private val context: Context get() = ApplicationProvider.getApplicationContext()
   private val auftrag = ZahlAuftrag(1250, "EUR", "K-1", ZahlWeg.TAP_TO_PAY)
+  private val halter = TokenHalter(
+    holen = { TokenRoh("tok-geheim", null) },
+    aufHauptthread = { false },
+    holOrt = Dispatchers.Unconfined,
+  )
+  private val ta1 = TtpAusgabe("TA1", "srv-1", "VISA", "4242", "MH-1", "visa")
 
   @Before
   fun vorbereiten() {
     Vorgaenge.zuruecksetzen()
     KreiseckSumupPlugin.zuruecksetzen()
     SdkStart.zuruecksetzen()
+    TtpStart.zuruecksetzen()
+    nfc(vorhanden = true, an = true)
   }
 
   @After
@@ -33,18 +60,36 @@ class KassierenTapToPayTest {
     Vorgaenge.zuruecksetzen()
     KreiseckSumupPlugin.zuruecksetzen()
     SdkStart.zuruecksetzen()
+    TtpStart.zuruecksetzen()
   }
 
-  private fun plugin(eingebaut: Boolean, mitActivity: Boolean = true): KreiseckSumupPlugin {
-    val p = KreiseckSumupPlugin(sdk, ttpEingebaut = eingebaut)
+  private fun nfc(vorhanden: Boolean, an: Boolean) {
+    shadowOf(context.packageManager).setSystemFeature(PackageManager.FEATURE_NFC, vorhanden)
+    ShadowNfcAdapter.setNfcHardwareExists(vorhanden)
+    if (vorhanden) shadowOf(NfcAdapter.getDefaultAdapter(context)).setEnabled(an)
+  }
+
+  private fun plugin(eingebaut: Boolean, mitActivity: Boolean = true, quelle: Boolean = true): KreiseckSumupPlugin {
+    val p = KreiseckSumupPlugin(sdk, { erzeugt++; tor }, eingebaut, halter)
     p.kontext = context
     p.starten("key")
+    if (quelle) p.tapToPayQuelle(true)
     if (mitActivity) {
       val b = Mockito.mock(ActivityPluginBinding::class.java)
       Mockito.`when`(b.activity).thenReturn(Robolectric.buildActivity(Activity::class.java).get())
       p.onAttachedToActivity(b)
     }
     return p
+  }
+
+  private fun folge(vararg e: TtpEreignis): (Long, String, String) -> Flow<TtpEreignis> =
+    { _, _, _ -> flow { for (x in e) emit(x) } }
+
+  private fun kassiere(p: KreiseckSumupPlugin = plugin(eingebaut = true)) =
+    runBlocking { withTimeout(5_000) { p.kassieren(auftrag) } }
+
+  private suspend fun warteBis(bedingung: () -> Boolean) {
+    withTimeout(5_000) { while (!bedingung()) delay(5) }
   }
 
   @Test
@@ -54,6 +99,7 @@ class KassierenTapToPayTest {
     assertFalse(roh.ttpKarteGesehen)
     assertFalse(roh.ohneErgebnis)
     assertFalse("Leser geöffnet", sdk.aufrufe.contains("kassierenOeffnen"))
+    assertEquals(0, erzeugt)
   }
 
   @Test
@@ -62,5 +108,169 @@ class KassierenTapToPayTest {
     assertEquals("nichtEingebaut", roh.ttpEreignis)
     assertFalse(roh.keinFenster)
     assertFalse(sdk.aufrufe.contains("kassierenOeffnen"))
+  }
+
+  @Test
+  fun `Karte gesehen und fertig ist bezahlt ohne Leser`() {
+    tor.zahlung = folge(TtpEreignis.KarteGesehen, TtpEreignis.Fertig(ta1))
+    val roh = kassiere()
+    assertEquals("fertig", roh.ttpEreignis)
+    assertEquals(true, roh.erfolg)
+    assertEquals("TA1", roh.transaktionsCode)
+    assertEquals("MH-1", roh.haendler)
+    assertTrue(roh.ttpKarteGesehen)
+    assertNull(roh.betragCent)
+    assertNull(roh.fremdKennung)
+    assertEquals(mapOf("transactionCode" to "TA1", "cardType" to "VISA", "cardLastDigits" to "4242"), roh.transaktion)
+    assertFalse(sdk.aufrufe.contains("kassierenOeffnen"))
+    assertEquals(listOf("init", "zahlen"), tor.aufrufe)
+  }
+
+  @Test
+  fun `Betrag, Kennung und Schluessel gehen an das SDK`() {
+    var gesehen: Triple<Long, String, String>? = null
+    tor.zahlung = { b, k, s -> gesehen = Triple(b, k, s); flow { emit(TtpEreignis.Fertig(ta1)) } }
+    kassiere()
+    assertEquals(Triple(1250L, "K-1", "key"), gesehen)
+  }
+
+  @Test
+  fun `fertig und geschlossen ergibt genau eine Antwort`() {
+    tor.zahlung = folge(TtpEreignis.Fertig(ta1), TtpEreignis.Geschlossen(ta1))
+    val roh = kassiere()
+    assertEquals("fertig", roh.ttpEreignis)
+    assertNull(Vorgaenge.spaet("K-1"))
+    assertFalse(Vorgaenge.istOffen(Anfrage.KASSIEREN))
+  }
+
+  @Test
+  fun `TtpZahlung antwortet einmal und sammelt still weiter`() = runBlocking {
+    val antworten = mutableListOf<ZahlungRoh>()
+    val zuEnde = CompletableDeferred<Unit>()
+    tor.zahlung = { _, _, _ ->
+      flow {
+        emit(TtpEreignis.Fertig(ta1))
+        emit(TtpEreignis.Geschlossen(ta1))
+        emit(TtpEreignis.Unbekannt(null))
+        zuEnde.complete(Unit)
+      }
+    }
+    TtpZahlung.starten(tor, auftrag, "key") { synchronized(antworten) { antworten += it } }
+    withTimeout(5_000) { zuEnde.await() }
+    delay(50)
+    assertEquals(1, synchronized(antworten) { antworten.size })
+    assertEquals("fertig", antworten[0].ttpEreignis)
+  }
+
+  @Test
+  fun `Aufrufer bricht ab und das spaete Fertig wird gemerkt`() = runBlocking {
+    val tor2 = CompletableDeferred<Unit>()
+    tor.zahlung = { _, _, _ -> flow { tor2.await(); emit(TtpEreignis.Fertig(ta1)) } }
+    val p = plugin(eingebaut = true)
+    val lauf = async(start = CoroutineStart.UNDISPATCHED) { p.kassieren(auftrag) }
+    warteBis { tor.aufrufe.contains("zahlen") }
+    lauf.cancelAndJoin()
+    assertTrue(Vorgaenge.istOffen(Anfrage.KASSIEREN))
+    tor2.complete(Unit)
+    var roh: ZahlungRoh? = null
+    warteBis { p.spaetesErgebnis("K-1").also { roh = it } != null }
+    assertEquals("fertig", roh?.ttpEreignis)
+    assertEquals("TA1", roh?.transaktionsCode)
+    assertNull(p.spaetesErgebnis("K-1"))
+  }
+
+  @Test
+  fun `zweites kassieren waehrend eines laeuft`() = runBlocking {
+    val weiter = CompletableDeferred<Unit>()
+    tor.zahlung = { _, _, _ -> flow { weiter.await(); emit(TtpEreignis.Fertig(ta1)) } }
+    val p = plugin(eingebaut = true)
+    val erste = async(start = CoroutineStart.UNDISPATCHED) { p.kassieren(auftrag) }
+    warteBis { tor.aufrufe.contains("zahlen") }
+    val zweite = withTimeout(5_000) { p.kassieren(auftrag.copy(fremdKennung = "K-2")) }
+    assertTrue(zweite.laeuftSchon)
+    weiter.complete(Unit)
+    assertEquals("fertig", withTimeout(5_000) { erste.await() }.ttpEreignis)
+    assertEquals(1, tor.aufrufe.count { it == "zahlen" })
+  }
+
+  @Test
+  fun `Ausnahme nach der Karte`() {
+    tor.zahlung = { _, _, _ -> flow { emit(TtpEreignis.KarteGesehen); throw TtpFehler(201) } }
+    val roh = kassiere()
+    assertEquals("ausnahme", roh.ttpEreignis)
+    assertEquals(201L, roh.ttpFehlerCode)
+    assertTrue(roh.ttpKarteGesehen)
+    assertNull(roh.erfolg)
+  }
+
+  @Test
+  fun `fremde Ausnahme hat keinen Code`() {
+    tor.zahlung = { _, _, _ -> flow { throw IllegalStateException("weg") } }
+    val roh = kassiere()
+    assertEquals("ausnahme", roh.ttpEreignis)
+    assertNull(roh.ttpFehlerCode)
+    assertFalse(roh.ttpKarteGesehen)
+  }
+
+  @Test
+  fun `Ende ohne Endereignis`() {
+    tor.zahlung = folge(TtpEreignis.KarteGesehen)
+    val roh = kassiere()
+    assertEquals("ohneEreignis", roh.ttpEreignis)
+    assertTrue(roh.ttpKarteGesehen)
+  }
+
+  @Test
+  fun `gescheitert und abgebrochen tragen Code und Ausgabe`() {
+    tor.zahlung = folge(TtpEreignis.KarteGesehen, TtpEreignis.Gescheitert(ta1, 1025))
+    val g = kassiere()
+    assertEquals("gescheitert", g.ttpEreignis)
+    assertEquals(1025L, g.ttpFehlerCode)
+    assertNull(g.erfolg)
+    assertEquals("TA1", g.transaktionsCode)
+    tor.zahlung = folge(TtpEreignis.Abgebrochen(null))
+    val a = kassiere(plugin(eingebaut = true))
+    assertEquals("abgebrochen", a.ttpEreignis)
+    assertFalse(a.ttpKarteGesehen)
+    assertNull(a.transaktionsCode)
+  }
+
+  @Test
+  fun `Start scheitert mit 302`() {
+    tor.initFehler = TtpFehler(302)
+    val roh = kassiere()
+    assertEquals("ausnahme", roh.ttpEreignis)
+    assertEquals(302L, roh.ttpFehlerCode)
+    assertFalse(roh.ttpKarteGesehen)
+    assertFalse(tor.aufrufe.contains("zahlen"))
+    assertFalse(Vorgaenge.istOffen(Anfrage.KASSIEREN))
+  }
+
+  @Test
+  @Config(sdk = [26])
+  fun `Android 8 ist ungeeignet und erzeugt kein Tor`() {
+    val roh = kassiere()
+    assertEquals("geraetUngeeignet", roh.ttpEreignis)
+    assertEquals(0, erzeugt)
+    assertFalse(sdk.aufrufe.contains("kassierenOeffnen"))
+  }
+
+  @Test
+  fun `NFC aus und ohne Quelle`() {
+    nfc(vorhanden = true, an = false)
+    assertEquals("nfcAus", kassiere().ttpEreignis)
+    nfc(vorhanden = true, an = true)
+    assertEquals("keinToken", kassiere(plugin(eingebaut = true, quelle = false)).ttpEreignis)
+    assertTrue(tor.aufrufe.isEmpty())
+    assertFalse(Vorgaenge.istOffen(Anfrage.KASSIEREN))
+  }
+
+  @Test
+  fun `kein Feld traegt den Token`() {
+    tor.zahlung = folge(TtpEreignis.KarteGesehen, TtpEreignis.Fertig(ta1))
+    val roh = kassiere()
+    assertEquals("tok-geheim", tor.tokenBeimInit)
+    assertFalse(roh.toString().contains("tok-geheim"))
+    for (wert in roh.toList()) assertFalse(wert.toString().contains("tok-geheim"))
   }
 }

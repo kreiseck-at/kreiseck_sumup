@@ -249,19 +249,7 @@ class KreiseckSumupPlugin internal constructor(
    */
   override suspend fun tapToPayStand(): TapToPayRoh {
     if (!ttpEingebaut) return TapToPayRoh(eingebaut = false)
-    if (Build.VERSION.SDK_INT < 30) return ttpGrund("osZuAlt")
-    val ctx = kontext ?: return ttpGrund("init")
-    val nfc = try {
-      NfcAdapter.getDefaultAdapter(ctx)
-    } catch (fehler: Exception) {
-      null
-    } ?: return ttpGrund("keinNfc")
-    val nfcAn = try {
-      nfc.isEnabled
-    } catch (fehler: Exception) {
-      false
-    }
-    if (!nfcAn) return ttpGrund("nfcAus")
+    geraetGrund()?.let { return ttpGrund(it) }
     if (!quelleGesetzt || !halter.auffrischen()) return ttpGrund("keinToken")
     val tor = tor() ?: return ttpGrund("init")
     TtpStart.sicherstellen(tor, halter).onFailure { return ttpGrund("init", (it as? TtpFehler)?.code) }
@@ -270,6 +258,23 @@ class KreiseckSumupPlugin internal constructor(
 
   /** Auf Android gibt es keine eigene Aktivierung. */
   override suspend fun tapToPayAktivieren(): TapToPayRoh = tapToPayStand()
+
+  /** `osZuAlt`, `keinNfc`, `nfcAus`, `init` (kein Context) oder `null`, wenn das Gerät passt. */
+  private fun geraetGrund(): String? {
+    if (Build.VERSION.SDK_INT < 30) return "osZuAlt"
+    val ctx = kontext ?: return "init"
+    val nfc = try {
+      NfcAdapter.getDefaultAdapter(ctx)
+    } catch (fehler: Exception) {
+      null
+    } ?: return "keinNfc"
+    val nfcAn = try {
+      nfc.isEnabled
+    } catch (fehler: Exception) {
+      false
+    }
+    return if (nfcAn) null else "nfcAus"
+  }
 
   private fun ttpGrund(grund: String, code: Int? = null) =
     TapToPayRoh(eingebaut = true, androidGrund = grund, androidCode = code?.toLong())
@@ -331,10 +336,55 @@ class KreiseckSumupPlugin internal constructor(
     }
   }
 
-  /** Zahlung über Tap to Pay; ohne eingebautes SDK lief nichts. */
+  /**
+   * Zahlung über Tap to Pay. Alles vor [Vorgaenge.oeffnen] heißt: es lief nichts. Danach läuft
+   * die Zahlung prozessweit ([TtpZahlung]); bricht der Aufrufer ab, wird ihr Ergebnis als „spät“
+   * gemerkt, nie verworfen.
+   */
   private suspend fun tapToPayKassieren(auftrag: ZahlAuftrag): ZahlungRoh {
     if (!ttpEingebaut) return leereZahlung(ttpEreignis = "nichtEingebaut")
-    return leereZahlung(ttpEreignis = "nichtEingebaut")
+    val key = schluessel ?: throw nichtGestartet()
+    when (geraetGrund()) {
+      null -> {}
+      "nfcAus" -> return leereZahlung(ttpEreignis = "nfcAus")
+      "init" -> return leereZahlung(ttpEreignis = "nichtEingebaut")
+      else -> return leereZahlung(ttpEreignis = "geraetUngeeignet")
+    }
+    if (!quelleGesetzt) return leereZahlung(ttpEreignis = "keinToken")
+    val tor = tor() ?: return leereZahlung(ttpEreignis = "nichtEingebaut")
+    return suspendCancellableCoroutine { fortsetzung ->
+      // 0 wartend, 1 geliefert, 2 Aufrufer abgebrochen
+      val zustand = AtomicInteger(0)
+      val angelegt = Vorgaenge.oeffnen(Anfrage.KASSIEREN, auftrag.fremdKennung, this) { wert ->
+        val roh = wert as? ZahlungRoh ?: ttpRoh("ohneEreignis", null, false)
+        if (zustand.compareAndSet(0, 1)) {
+          fortsetzung.resume(roh)
+        } else {
+          Vorgaenge.merkeSpaet(auftrag.fremdKennung, roh)
+        }
+      }
+      if (!angelegt) {
+        fortsetzung.resume(leereZahlung(laeuftSchon = true))
+        return@suspendCancellableCoroutine
+      }
+      fortsetzung.invokeOnCancellation { zustand.compareAndSet(0, 2) }
+      TtpZahlung.starten(
+        tor,
+        auftrag,
+        key,
+        vorher = {
+          if (!halter.auffrischen()) {
+            leereZahlung(ttpEreignis = "keinToken")
+          } else {
+            TtpStart.sicherstellen(tor, halter).exceptionOrNull()?.let {
+              ttpRoh("ausnahme", null, false, code = (it as? TtpFehler)?.code)
+            }
+          }
+        },
+      ) { roh ->
+        Vorgaenge.beantworten(Anfrage.KASSIEREN, roh)
+      }
+    }
   }
 
   override fun spaetesErgebnis(fremdKennung: String): ZahlungRoh? = Vorgaenge.spaet(fremdKennung)
