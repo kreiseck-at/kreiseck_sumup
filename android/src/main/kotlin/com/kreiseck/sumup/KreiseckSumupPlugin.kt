@@ -389,9 +389,13 @@ class KreiseckSumupPlugin internal constructor(
 
   override fun spaetesErgebnis(fremdKennung: String): ZahlungRoh? = Vorgaenge.spaet(fremdKennung)
 
-  /** Dart meldet, ob eine Token-Quelle gesetzt ist; ohne Quelle gilt kein Token mehr. */
+  /**
+   * Dart meldet, ob eine Token-Quelle gesetzt ist. Jeder Wechsel leert den Token: eine neue Quelle
+   * kann einen anderen Händler meinen.
+   */
   override fun tapToPayQuelle(gesetzt: Boolean) {
     quelleGesetzt = gesetzt
+    halter.leeren()
     if (gesetzt) {
       bote?.let { b ->
         val rueckruf = SumupRueckruf(b)
@@ -399,7 +403,6 @@ class KreiseckSumupPlugin internal constructor(
       }
     } else {
       TtpProzess.loeseQuelle(this)
-      halter.leeren()
     }
   }
 }

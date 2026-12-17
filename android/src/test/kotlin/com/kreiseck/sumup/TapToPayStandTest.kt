@@ -166,6 +166,19 @@ class TapToPayStandTest {
   }
 
   @Test
+  fun `neu gesetzte Quelle leert den Token`() {
+    // Eine Stunde gültig: ohne Leeren holte auffrischen nicht neu.
+    token = TokenRoh("tok-geheim", System.currentTimeMillis() + 3_600_000)
+    stand()
+    val vorher = geholt
+    runBlocking { halter.auffrischen() }
+    assertEquals(vorher, geholt)
+    plugin.tapToPayQuelle(true)
+    runBlocking { halter.auffrischen() }
+    assertEquals(vorher + 1, geholt)
+  }
+
+  @Test
   fun `Quelle weg leert den Token`() {
     stand()
     val vorher = geholt

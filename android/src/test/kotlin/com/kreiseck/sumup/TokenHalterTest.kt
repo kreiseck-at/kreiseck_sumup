@@ -1,8 +1,10 @@
 package com.kreiseck.sumup
 
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
@@ -165,5 +167,61 @@ class TokenHalterTest {
     assertFalse(f.toString().contains("tok-geheim"))
     assertFalse((f?.message ?: "").contains("tok-geheim"))
     assertFalse(f?.stackTraceToString()?.contains("tok-geheim") ?: false)
+  }
+
+  @Test
+  fun `sechs gleichzeitige Zugriffe bei haengender Quelle enden alle in der Frist`() {
+    antwort = { awaitCancellation() }
+    val h = halter(frist = 300)
+    val pool = Executors.newFixedThreadPool(6)
+    val start = CountDownLatch(1)
+    try {
+      val beginn = System.nanoTime()
+      val laeufe = (1..6).map {
+        pool.submit<Long> {
+          start.await()
+          val r = runCatching { h.zugriff() }
+          assertTrue(r.exceptionOrNull() is TtpFehler)
+          (System.nanoTime() - beginn) / 1_000_000
+        }
+      }
+      start.countDown()
+      val dauern = laeufe.map { it.get(10, TimeUnit.SECONDS) }
+      assertTrue("zu lang: $dauern", dauern.all { it < 1_500 })
+      assertEquals(1, geholt.get())
+    } finally {
+      pool.shutdownNow()
+    }
+  }
+
+  @Test
+  fun `nach der Frist holt der naechste Zugriff neu`() {
+    antwort = { awaitCancellation() }
+    val h = halter(frist = 100)
+    assertTrue(zugriffNebenher(h).exceptionOrNull() is TtpFehler)
+    antwort = { TokenRoh("tok-neu", null) }
+    assertEquals("tok-neu", zugriffNebenher(h).getOrThrow())
+    assertEquals(2, geholt.get())
+  }
+
+  @Test
+  fun `leeren waehrend eines laufenden Abrufs verwirft dessen Token`() {
+    val tor = CompletableDeferred<Unit>()
+    val gestartet = CountDownLatch(1)
+    antwort = { gestartet.countDown(); tor.await(); TokenRoh("tok-alt", null) }
+    val h = halter()
+    val pool = Executors.newSingleThreadExecutor()
+    try {
+      val lauf = pool.submit<Result<String>> { runCatching { h.zugriff() } }
+      assertTrue(gestartet.await(5, TimeUnit.SECONDS))
+      h.leeren()
+      tor.complete(Unit)
+      assertTrue(lauf.get(5, TimeUnit.SECONDS).exceptionOrNull() is TtpFehler)
+    } finally {
+      pool.shutdownNow()
+    }
+    antwort = { TokenRoh("tok-neu", null) }
+    assertEquals("tok-neu", zugriffNebenher(h).getOrThrow())
+    assertEquals(2, geholt.get())
   }
 }

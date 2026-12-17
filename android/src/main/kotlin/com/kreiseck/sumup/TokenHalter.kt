@@ -6,10 +6,9 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
@@ -28,7 +27,13 @@ internal class TokenHalter(
 
   @Volatile
   private var eintrag: Eintrag? = null
-  private val sperre = Mutex()
+  private val sperre = Any()
+
+  // Ein laufender Abruf gilt für alle Fragenden; er endet spätestens nach der Frist.
+  private var laufend: CompletableDeferred<TokenRoh?>? = null
+
+  // Jedes Leeren beginnt eine neue Generation; ein Abruf aus einer alten wird verworfen.
+  private var generation = 0L
   private val bereich = CoroutineScope(SupervisorJob())
 
   /** Für `getAccessToken` des SDK; wirft [TtpFehler]. */
@@ -43,7 +48,11 @@ internal class TokenHalter(
   suspend fun auffrischen(): Boolean = gueltig(REST_ZAHLUNG) != null || holeNeu(REST_ZAHLUNG) != null
 
   fun leeren() {
-    eintrag = null
+    synchronized(sperre) {
+      generation++
+      eintrag = null
+      laufend = null
+    }
   }
 
   private fun gueltig(rest: Long): String? {
@@ -51,11 +60,26 @@ internal class TokenHalter(
     return if (e.bis - uhr() >= rest) e.token else null
   }
 
-  private suspend fun holeNeu(rest: Long): String? = sperre.withLock {
-    gueltig(rest)?.let { return@withLock it }
-    val antwort = CompletableDeferred<TokenRoh?>()
+  private suspend fun holeNeu(rest: Long): String? {
+    gueltig(rest)?.let { return it }
+    val (abruf, gen) = synchronized(sperre) {
+      val l = laufend?.takeIf { !it.isCompleted } ?: starteAbruf().also { laufend = it }
+      l to generation
+    }
+    val roh = withTimeoutOrNull(frist) { abruf.await() } ?: return null
+    if (roh.token.isEmpty()) return null
+    synchronized(sperre) {
+      if (gen != generation) return null
+      eintrag = Eintrag(roh.token, roh.gueltigBisMs ?: (uhr() + OHNE_ABLAUF))
+    }
+    return roh.token
+  }
+
+  /** Fragt die Quelle einmal; nach der Frist gilt der Abruf als leer, auch wenn die Quelle nie antwortet. */
+  private fun starteAbruf(): CompletableDeferred<TokenRoh?> {
+    val abruf = CompletableDeferred<TokenRoh?>()
     val auftrag = bereich.launch(holOrt) {
-      antwort.complete(
+      abruf.complete(
         try {
           holen()
         } catch (fehler: Throwable) {
@@ -63,14 +87,11 @@ internal class TokenHalter(
         },
       )
     }
-    val roh = withTimeoutOrNull(frist) { antwort.await() }
-    if (roh == null) {
-      auftrag.cancel()
-      return@withLock null
+    bereich.launch {
+      delay(frist)
+      if (abruf.complete(null)) auftrag.cancel()
     }
-    if (roh.token.isEmpty()) return@withLock null
-    eintrag = Eintrag(roh.token, roh.gueltigBisMs ?: (uhr() + OHNE_ABLAUF))
-    roh.token
+    return abruf
   }
 
   companion object {
