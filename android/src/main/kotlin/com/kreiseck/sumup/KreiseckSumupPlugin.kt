@@ -370,11 +370,13 @@ class KreiseckSumupPlugin internal constructor(
           if (!halter.auffrischen()) {
             leereZahlung(ttpEreignis = "keinToken")
           } else {
+            // startPayment lief nie: ein gescheiterter oder zu langer Start ist „nichts abgebucht“.
             TtpStart.sicherstellen(tor, halter).exceptionOrNull()?.let {
-              ttpRoh("ausnahme", null, false, code = (it as? TtpFehler)?.code)
+              ttpRoh("startFehler", null, false, code = (it as? TtpFehler)?.code)
             }
           }
         },
+        nachtrag = { roh -> Vorgaenge.merkeSpaet(auftrag.fremdKennung, roh) },
       ) { roh ->
         Vorgaenge.beantworten(Anfrage.KASSIEREN, roh)
       }

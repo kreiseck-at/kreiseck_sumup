@@ -52,6 +52,7 @@ class KassierenTapToPayTest {
     KreiseckSumupPlugin.zuruecksetzen()
     SdkStart.zuruecksetzen()
     TtpStart.zuruecksetzen()
+    TtpZahlung.zuruecksetzen()
     nfc(vorhanden = true, an = true)
   }
 
@@ -61,6 +62,7 @@ class KassierenTapToPayTest {
     KreiseckSumupPlugin.zuruecksetzen()
     SdkStart.zuruecksetzen()
     TtpStart.zuruecksetzen()
+    TtpZahlung.zuruecksetzen()
   }
 
   private fun nfc(vorhanden: Boolean, an: Boolean) {
@@ -239,11 +241,53 @@ class KassierenTapToPayTest {
   fun `Start scheitert mit 302`() {
     tor.initFehler = TtpFehler(302)
     val roh = kassiere()
-    assertEquals("ausnahme", roh.ttpEreignis)
+    assertEquals("startFehler", roh.ttpEreignis)
     assertEquals(302L, roh.ttpFehlerCode)
     assertFalse(roh.ttpKarteGesehen)
     assertFalse(tor.aufrufe.contains("zahlen"))
     assertFalse(Vorgaenge.istOffen(Anfrage.KASSIEREN))
+  }
+
+  @Test
+  fun `haengender Start endet nach der Frist ohne Zahlung`() {
+    TtpStart.frist = 200
+    tor.initHaengt = true
+    val beginn = System.nanoTime()
+    val roh = kassiere()
+    val ms = (System.nanoTime() - beginn) / 1_000_000
+    assertEquals("startFehler", roh.ttpEreignis)
+    assertNull(roh.ttpFehlerCode)
+    assertFalse(roh.ttpKarteGesehen)
+    assertTrue("zu früh: $ms ms", ms >= 200)
+    assertFalse(tor.aufrufe.contains("zahlen"))
+    assertFalse(Vorgaenge.istOffen(Anfrage.KASSIEREN))
+  }
+
+  @Test
+  fun `Zahlung ohne Endereignis endet nach der Wache und das spaete Ergebnis wird gemerkt`() = runBlocking {
+    TtpZahlung.wache = 200
+    val weiter = CompletableDeferred<Unit>()
+    tor.zahlung = { _, _, _ -> flow { emit(TtpEreignis.KarteGesehen); weiter.await(); emit(TtpEreignis.Fertig(ta1)) } }
+    val p = plugin(eingebaut = true)
+    val roh = withTimeout(5_000) { p.kassieren(auftrag) }
+    assertEquals("zeitAbgelaufen", roh.ttpEreignis)
+    assertTrue(roh.ttpKarteGesehen)
+    assertNull(roh.erfolg)
+    assertFalse("Kasse bleibt gesperrt", Vorgaenge.istOffen(Anfrage.KASSIEREN))
+    weiter.complete(Unit)
+    var spaet: ZahlungRoh? = null
+    warteBis { p.spaetesErgebnis("K-1").also { spaet = it } != null }
+    assertEquals("fertig", spaet?.ttpEreignis)
+    assertEquals("TA1", spaet?.transaktionsCode)
+  }
+
+  @Test
+  fun `Endereignis vor der Wache wird nicht nachgetragen`() = runBlocking {
+    TtpZahlung.wache = 200
+    tor.zahlung = folge(TtpEreignis.Fertig(ta1))
+    assertEquals("fertig", kassiere().ttpEreignis)
+    delay(400)
+    assertNull(plugin(eingebaut = true).spaetesErgebnis("K-1"))
   }
 
   @Test

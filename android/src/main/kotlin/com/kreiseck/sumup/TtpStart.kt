@@ -1,24 +1,44 @@
 package com.kreiseck.sumup
 
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Höchstens ein Start des Tap-to-Pay-SDK je Prozess. Ein gescheiterter Start wird nicht
  * gemerkt; der nächste Stand versucht es neu. Das SDK-Objekt lebt ebenso je Prozess: eine neue
  * Flutter-Engine muss dasselbe, schon gestartete Objekt nutzen.
+ *
+ * Wer auf den Start wartet, wartet höchstens [frist]; ein hängender Start läuft im Hintergrund
+ * weiter und wird von allen Wartenden geteilt, nie doppelt angestoßen.
  */
 internal object TtpStart {
   /** Das SDK meldet: schon gestartet. */
   const val SCHON_GESTARTET = 107
 
-  private val sperre = Mutex()
+  /** Längste Wartezeit auf den Start; danach gilt er als gescheitert, gezahlt wurde nichts. */
+  const val FRIST = 60_000L
+
+  @Volatile
+  internal var frist = FRIST
+
+  private val bereich = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+  // Start und Beenden schließen sich aus. Nur unter `this` getauscht (zuruecksetzen).
+  private var sperre = Mutex()
+  private var laufend: Deferred<Result<Unit>>? = null
 
   @Volatile
   private var gestartet = false
   private var torSpeicher: TapToPayTor? = null
+
+  val istGestartet: Boolean get() = gestartet
 
   /** Das SDK-Objekt dieses Prozesses; `null`, wenn es sich nicht erzeugen lässt. */
   @Synchronized
@@ -31,35 +51,46 @@ internal object TtpStart {
     }
   }
 
-  val istGestartet: Boolean get() = gestartet
+  suspend fun sicherstellen(tor: TapToPayTor, halter: TokenHalter): Result<Unit> {
+    if (gestartet) return Result.success(Unit)
+    val lauf = synchronized(this) {
+      laufend?.takeIf { !it.isCompleted } ?: run {
+        val m = sperre
+        bereich.async { m.withLock { starte(tor, halter) } }
+      }.also { laufend = it }
+    }
+    return withTimeoutOrNull(frist) { lauf.await() } ?: Result.failure(TtpFehler(null))
+  }
 
-  suspend fun sicherstellen(tor: TapToPayTor, halter: TokenHalter): Result<Unit> = sperre.withLock {
-    if (gestartet) return@withLock Result.success(Unit)
-    val ergebnis = withContext(Dispatchers.IO) {
-      try {
-        tor.init { halter.zugriff() }
-      } catch (fehler: Exception) {
-        Result.failure(fehler as? TtpFehler ?: TtpFehler(null))
-      }
+  private suspend fun starte(tor: TapToPayTor, halter: TokenHalter): Result<Unit> {
+    if (gestartet) return Result.success(Unit)
+    val ergebnis = try {
+      tor.init { halter.zugriff() }
+    } catch (fehler: CancellationException) {
+      throw fehler
+    } catch (fehler: Exception) {
+      Result.failure(fehler)
     }
-    val code = (ergebnis.exceptionOrNull() as? TtpFehler)?.code
-    if (ergebnis.isSuccess || code == SCHON_GESTARTET) {
+    val fehler = ergebnis.exceptionOrNull()
+    if (fehler == null || (fehler as? TtpFehler)?.code == SCHON_GESTARTET) {
       gestartet = true
-      Result.success(Unit)
-    } else {
-      Result.failure(ergebnis.exceptionOrNull() as? TtpFehler ?: TtpFehler(null))
+      return Result.success(Unit)
     }
+    return Result.failure(fehler as? TtpFehler ?: TtpFehler(null))
   }
 
   suspend fun beenden(tor: TapToPayTor) {
-    sperre.withLock {
-      if (!gestartet) return@withLock
-      try {
-        tor.beenden()
-      } catch (fehler: Exception) {
-        // Beenden räumt nur auf; der nächste Start versucht es ohnehin neu.
+    val m = synchronized(this) { sperre }
+    withTimeoutOrNull(frist) {
+      m.withLock {
+        if (!gestartet) return@withLock
+        try {
+          tor.beenden()
+        } catch (fehler: Exception) {
+          // Beenden räumt nur auf; der nächste Start versucht es ohnehin neu.
+        }
+        gestartet = false
       }
-      gestartet = false
     }
   }
 
@@ -67,5 +98,8 @@ internal object TtpStart {
   internal fun zuruecksetzen() {
     gestartet = false
     torSpeicher = null
+    laufend = null
+    sperre = Mutex()
+    frist = FRIST
   }
 }

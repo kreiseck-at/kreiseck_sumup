@@ -166,6 +166,10 @@ SumupAusgang _androidTapToPay(ZahlungRoh roh, String? tc) {
       final g = (roh.ttpKarteGesehen || c == null) ? null : _androidTtpVorKarte[c];
       if (g != null) return SumupAbgebrochen(grund: g, code: c);
       return unklar();
+    case 'startFehler':
+      // Das SDK kam nie bis zur Zahlung: nichts abgebucht.
+      final g = c == null ? null : _androidTtpVorKarte[c];
+      return SumupAbgebrochen(grund: g ?? SumupGrund.einrichtung, code: c);
     case 'abgebrochen':
       if (roh.ttpKarteGesehen) return unklar();
       return SumupAbgebrochen(grund: SumupGrund.vorDerKarte, code: c);

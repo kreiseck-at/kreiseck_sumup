@@ -124,6 +124,15 @@ class TapToPayStandTest {
   }
 
   @Test
+  fun `haengender Start beim Stand endet nach der Frist`() {
+    TtpStart.frist = 200
+    tor.initHaengt = true
+    val r = stand()
+    assertEquals("init", r.androidGrund)
+    assertNull(r.androidCode)
+  }
+
+  @Test
   fun `107 gilt als gestartet`() {
     tor.initFehler = TtpFehler(107)
     assertEquals(true, stand().verfuegbar)

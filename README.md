@@ -78,7 +78,8 @@ vergibt. Es kommt nur mit dem Bau-Schalter in die App; ohne Schalter enthält di
   `tools:overrideLibrary` ein und fasst die SDK-Klassen unter Android 11 nie an (`geraetUngeeignet`).
 - Token: Das SDK verlangt einen Zugriffstoken des Händlers, oft und auch mitten in einer Zahlung. Die App gibt eine
   Quelle; sie muss in 10 Sekunden antworten, sonst gilt: kein Token. Der Token lebt nur im Speicher, das Paket
-  speichert und protokolliert ihn nie. Ohne Quelle meldet `tapToPayStand()` `nichtAngemeldet`.
+  speichert und protokolliert ihn nie. Ohne Quelle meldet `tapToPayStand()` `nichtAngemeldet`. Eine neu gesetzte
+  Quelle verwirft den bisherigen Token; bei einem Händlerwechsel vorher `abmelden()`, das beendet auch das SDK.
 
   ```dart
   await sumup.tapToPayTokenQuelle(() async {
@@ -114,7 +115,8 @@ Tap to Pay on Android (SumUp Tap to Pay SDK 1.1.7) is only built in with the Gra
 plus the SDK's Maven credentials `kreiseckSumupTtpMavenUser` and `kreiseckSumupTtpMavenPassword` (never in the repo);
 the app adds SumUp's Tap to Pay repository limited to the groups `com.sumup.tap-to-pay` and `ca.amadis.agnos`
 (snippet above). It needs Android 11+ with NFC; the app keeps minSdk 26. The app provides the merchant's access token
-through `tapToPayTokenQuelle`, which must answer within 10 seconds; the token is kept in memory only.
+through `tapToPayTokenQuelle`, which must answer within 10 seconds; the token is kept in memory only. Setting a new source
+drops the cached token; call `abmelden()` before switching merchants, which also tears the SDK down.
 The SDK adds permissions (camera, NFC, overlay, location), about 30 MB of native libraries per ABI, `largeHeap` and an
 AppCompat application theme, and runs the payment in the process `:tap_to_pay_process`, where the app's
 `Application.onCreate` runs as well. Live payments need a non-debuggable build without USB debugging or an ADB session.

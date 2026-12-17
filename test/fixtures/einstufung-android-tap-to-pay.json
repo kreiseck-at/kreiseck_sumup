@@ -541,5 +541,92 @@
     },
     "ausgang": "unklar",
     "grund": null
+  },
+  {
+    "fall": "startFehler 302 (Start scheitert an der Sicherheitsprüfung)",
+    "roh": {
+      "ttpEreignis": "startFehler",
+      "ttpFehlerCode": 302,
+      "ttpKarteGesehen": false
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "abgebrochen",
+    "grund": "sicherheitspruefung"
+  },
+  {
+    "fall": "startFehler 105",
+    "roh": {
+      "ttpEreignis": "startFehler",
+      "ttpFehlerCode": 105,
+      "ttpKarteGesehen": false
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "abgebrochen",
+    "grund": "nichtAngemeldet"
+  },
+  {
+    "fall": "startFehler ohne Code (Start über der Frist)",
+    "roh": {
+      "ttpEreignis": "startFehler",
+      "ttpKarteGesehen": false
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "abgebrochen",
+    "grund": "einrichtung"
+  },
+  {
+    "fall": "startFehler mit unbekanntem Code",
+    "roh": {
+      "ttpEreignis": "startFehler",
+      "ttpFehlerCode": 999,
+      "ttpKarteGesehen": false
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "abgebrochen",
+    "grund": "einrichtung"
+  },
+  {
+    "fall": "zeitAbgelaufen nach Karte",
+    "roh": {
+      "ttpEreignis": "zeitAbgelaufen",
+      "ttpKarteGesehen": true
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "unklar",
+    "grund": null
+  },
+  {
+    "fall": "zeitAbgelaufen vor Karte",
+    "roh": {
+      "ttpEreignis": "zeitAbgelaufen",
+      "ttpKarteGesehen": false
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "unklar",
+    "grund": null
   }
 ]

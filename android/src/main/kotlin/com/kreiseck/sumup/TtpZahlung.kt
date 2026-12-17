@@ -1,72 +1,104 @@
 package com.kreiseck.sumup
 
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
  * Zahlungen über Tap to Pay. Läuft prozessweit und wird nie vom Aufrufer abgebrochen: das Geld
  * kann fließen, auch wenn die Engine weg ist. Geantwortet wird genau einmal, beim ersten
  * Endereignis; danach wird der Flow still zu Ende gesammelt.
+ *
+ * Kommt nach [wache] kein Endereignis, antwortet die Wache „zeitAbgelaufen“ (unklar), damit die
+ * Kasse nicht für immer gesperrt bleibt. Ein späteres Endereignis geht dann an `nachtrag`.
  */
 internal object TtpZahlung {
+  /** Kartenwartezeit des SDK (240 s) plus Zeit für PIN und Bank. */
+  const val WACHE = 420_000L
+
+  @Volatile
+  internal var wache = WACHE
+
   private val bereich = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
   /**
    * [vorher] läuft im selben Bereich vor der Zahlung; liefert es ein Ergebnis, zahlt das SDK nicht
-   * und dieses Ergebnis ist die Antwort.
+   * und dieses Ergebnis ist die Antwort. Wirft es, lief die Zahlung nie: `startFehler`.
    */
   fun starten(
     tor: TapToPayTor,
     auftrag: ZahlAuftrag,
     key: String,
     vorher: suspend () -> ZahlungRoh? = { null },
+    nachtrag: (ZahlungRoh) -> Unit = {},
     antwort: (ZahlungRoh) -> Unit,
   ) {
     bereich.launch {
       val frueh = try {
         vorher()
-      } catch (fehler: CancellationException) {
-        throw fehler
       } catch (fehler: Throwable) {
-        ttpRoh("ausnahme", null, false, code = (fehler as? TtpFehler)?.code)
+        antwort(ttpRoh("startFehler", null, false, code = (fehler as? TtpFehler)?.code))
+        if (fehler is CancellationException) throw fehler
+        return@launch
       }
       if (frueh != null) {
         antwort(frueh)
         return@launch
       }
-      zahlen(tor, auftrag, key, antwort)
+      zahlen(tor, auftrag, key, nachtrag, antwort)
     }
   }
 
-  private suspend fun zahlen(tor: TapToPayTor, auftrag: ZahlAuftrag, key: String, antwort: (ZahlungRoh) -> Unit) {
-    var karte = false
-    var beantwortet = false
+  private suspend fun zahlen(
+    tor: TapToPayTor,
+    auftrag: ZahlAuftrag,
+    key: String,
+    nachtrag: (ZahlungRoh) -> Unit,
+    antwort: (ZahlungRoh) -> Unit,
+  ) {
+    val karte = AtomicBoolean(false)
+    val beantwortet = AtomicBoolean(false)
+    val endeGesehen = AtomicBoolean(false)
     fun melde(roh: ZahlungRoh) {
-      if (beantwortet) return
-      beantwortet = true
-      antwort(roh)
+      if (beantwortet.compareAndSet(false, true)) antwort(roh)
+    }
+    // Das erste Endereignis: Antwort, oder Nachtrag, wenn die Wache schon geantwortet hat.
+    fun ende(roh: ZahlungRoh) {
+      if (!endeGesehen.compareAndSet(false, true)) return
+      if (beantwortet.compareAndSet(false, true)) antwort(roh) else nachtrag(roh)
+    }
+    val waechter = bereich.launch {
+      delay(wache)
+      melde(ttpRoh("zeitAbgelaufen", null, karte.get()))
     }
     try {
       tor.zahlen(auftrag.betragCent, auftrag.fremdKennung, key).collect { e ->
         when (e) {
-          TtpEreignis.KarteGesehen -> karte = true
-          is TtpEreignis.Fertig -> melde(ttpRoh("fertig", e.aus, karte, erfolg = true))
-          is TtpEreignis.Geschlossen -> melde(ttpRoh("geschlossen", e.aus, karte, erfolg = true))
-          is TtpEreignis.Gescheitert -> melde(ttpRoh("gescheitert", e.aus, karte, code = e.code))
-          is TtpEreignis.Abgebrochen -> melde(ttpRoh("abgebrochen", e.aus, karte))
-          is TtpEreignis.Unbekannt -> melde(ttpRoh("unbekannt", e.aus, karte))
+          TtpEreignis.KarteGesehen -> karte.set(true)
+          is TtpEreignis.Fertig -> ende(ttpRoh("fertig", e.aus, karte.get(), erfolg = true))
+          is TtpEreignis.Geschlossen -> ende(ttpRoh("geschlossen", e.aus, karte.get(), erfolg = true))
+          is TtpEreignis.Gescheitert -> ende(ttpRoh("gescheitert", e.aus, karte.get(), code = e.code))
+          is TtpEreignis.Abgebrochen -> ende(ttpRoh("abgebrochen", e.aus, karte.get()))
+          is TtpEreignis.Unbekannt -> ende(ttpRoh("unbekannt", e.aus, karte.get()))
         }
       }
-      melde(ttpRoh("ohneEreignis", null, karte))
+      melde(ttpRoh("ohneEreignis", null, karte.get()))
     } catch (fehler: CancellationException) {
-      melde(ttpRoh("ausnahme", null, karte))
+      melde(ttpRoh("ausnahme", null, karte.get()))
       throw fehler
     } catch (fehler: Throwable) {
-      melde(ttpRoh("ausnahme", null, karte, code = (fehler as? TtpFehler)?.code))
+      melde(ttpRoh("ausnahme", null, karte.get(), code = (fehler as? TtpFehler)?.code))
+    } finally {
+      waechter.cancel()
     }
+  }
+
+  internal fun zuruecksetzen() {
+    wache = WACHE
   }
 }
 
