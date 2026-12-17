@@ -1,6 +1,7 @@
 # kreiseck_sumup
 
-Flutter-Plugin über die nativen SumUp-SDKs: Kartenleser (Android und iOS) und Tap to Pay on iPhone.
+Flutter-Plugin über die nativen SumUp-SDKs: Kartenleser (Android und iOS), Tap to Pay on iPhone und
+Tap to Pay auf Android.
 Das Paket kennt nur Codes und Enums; Texte und Abläufe gehören der App.
 
 ## Ausgänge einer Zahlung
@@ -32,7 +33,7 @@ Android:
   (siehe `example/android`).
 - Ab Android 12 holt die App vor der Anmeldung die Standortberechtigung ein (das SDK verlangt sie).
 - Den Standortdienst von Google Play (`play-services-location`), den das SDK zur Laufzeit braucht, bringt das Paket mit.
-- Android-Tap-to-Pay folgt; `tapToPayStand()` meldet auf Android `nichtEingebaut`.
+- Tap to Pay auf Android nur mit Bau-Schalter, siehe unten; ohne ihn meldet `tapToPayStand()` `nichtEingebaut`.
 
 iOS:
 
@@ -47,6 +48,55 @@ Beide: Beim Affiliate Key bei SumUp muss die Bundle-ID (iOS) bzw. Application-ID
 
 Die Beispiel-App (`example/`) ist das Werkzeug für den Gerätetest; die Liste steht in `GERAETETEST.md`.
 
+## Tap to Pay auf Android
+
+Das Tap-to-Pay-SDK von SumUp (1.1.7) liegt in einem eigenen Maven-Repository mit Zugangsdaten, die SumUp auf Anfrage
+vergibt. Es kommt nur mit dem Bau-Schalter in die App; ohne Schalter enthält die App nichts davon.
+
+- Gradle-Properties, nie im Repo: `kreiseckSumupTapToPay=true` schaltet ein (z. B. per `-P` im Release-Bau),
+  `kreiseckSumupTtpMavenUser` und `kreiseckSumupTtpMavenPassword` sind die Zugangsdaten (z. B. in
+  `~/.gradle/gradle.properties`). Fehlt mit Schalter eine davon, bricht der Bau ab und nennt die Property.
+- Repository in den Repositories der App, nur für die beiden Gruppen des SDK:
+
+  ```kotlin
+  if ((findProperty("kreiseckSumupTapToPay") as String?) == "true") {
+      maven {
+          url = uri("https://tap-to-pay-sdk.fleet.live.sumup.net/")
+          credentials {
+              username = findProperty("kreiseckSumupTtpMavenUser") as String?
+              password = findProperty("kreiseckSumupTtpMavenPassword") as String?
+          }
+          content {
+              includeGroup("com.sumup.tap-to-pay")
+              includeGroup("ca.amadis.agnos")
+          }
+      }
+  }
+  ```
+
+- Gerät: Android 11 (API 30) oder neuer mit NFC. Die App bleibt bei `minSdk 26`; das Paket trägt dafür
+  `tools:overrideLibrary` ein und fasst die SDK-Klassen unter Android 11 nie an (`geraetUngeeignet`).
+- Token: Das SDK verlangt einen Zugriffstoken des Händlers, oft und auch mitten in einer Zahlung. Die App gibt eine
+  Quelle; sie muss in 10 Sekunden antworten, sonst gilt: kein Token. Der Token lebt nur im Speicher, das Paket
+  speichert und protokolliert ihn nie. Ohne Quelle meldet `tapToPayStand()` `nichtAngemeldet`.
+
+  ```dart
+  await sumup.tapToPayTokenQuelle(() async {
+    final t = await holeTokenVomServer();
+    return t == null ? null : SumupToken(accessToken: t.wert, gueltigBis: t.ablauf);
+  });
+  ```
+
+- Was das SDK mitbringt: Berechtigungen u. a. `CAMERA`, `NFC`, `HIDE_OVERLAY_WINDOWS` und Standort; rund 30 MB native
+  Bibliotheken je ABI (arm64-v8a); im Manifest-Merge `android:largeHeap="true"` und ein AppCompat-Theme an der
+  `<application>` (eigene Werte mit `tools:replace`).
+- Die Zahlung läuft im eigenen Prozess `:tap_to_pay_process`. `Application.onCreate` der App läuft dort mit; was nur im
+  Hauptprozess laufen soll, prüft den Prozessnamen.
+- Echte Zahlungen nur mit nicht debugbarem Build, ohne USB-Debugging und ohne ADB-Sitzung; sonst
+  `sicherheitspruefung` (SDK-Codes 301 bis 305).
+- Endet der Prozess der App während einer Zahlung, beendet sich der SDK-Prozess mit. Die Zahlung ist dann unklar;
+  bei SumUp steht sie zuerst auf `PENDING`. Endet nur die Flutter-Engine, liefert `spaetesErgebnis` das Ergebnis nach.
+
 ## English
 
 Flutter plugin over the native SumUp SDKs: card readers (Android and iOS) and Tap to Pay on iPhone.
@@ -56,11 +106,20 @@ aborted (nothing charged, with a reason) or unclear. Every doubt is unclear and 
 Requirements: Android minSdk 26 with the Compose BOM and core library desugaring (see the example app),
 a kept androidx.startup `InitializationProvider`, location permission on Android 12+ requested by the app before login;
 iOS 16 with CocoaPods; Tap to Pay on iPhone needs the Apple entitlement and an iPhone XS or newer.
-The affiliate key must have the app's bundle/application ID registered at SumUp. Tap to Pay on Android is planned.
+The affiliate key must have the app's bundle/application ID registered at SumUp.
 The app needs the Maven repository `https://maven.sumup.com/releases`; on iOS the keys `NSBluetoothAlwaysUsageDescription`
 and `NSLocationWhenInUseUsageDescription` are required. `spaetesErgebnis` only delivers late results on Android; `null` means unclear, never "not paid".
 
+Tap to Pay on Android (SumUp Tap to Pay SDK 1.1.7) is only built in with the Gradle property `kreiseckSumupTapToPay=true`
+plus the SDK's Maven credentials `kreiseckSumupTtpMavenUser` and `kreiseckSumupTtpMavenPassword` (never in the repo);
+the app adds SumUp's Tap to Pay repository limited to the groups `com.sumup.tap-to-pay` and `ca.amadis.agnos`
+(snippet above). It needs Android 11+ with NFC; the app keeps minSdk 26. The app provides the merchant's access token
+through `tapToPayTokenQuelle`, which must answer within 10 seconds; the token is kept in memory only.
+The SDK adds permissions (camera, NFC, overlay, location), about 30 MB of native libraries per ABI, `largeHeap` and an
+AppCompat application theme, and runs the payment in the process `:tap_to_pay_process`, where the app's
+`Application.onCreate` runs as well. Live payments need a non-debuggable build without USB debugging or an ADB session.
+
 ## Lizenz / License
 
-Apache License 2.0, siehe `LICENSE`. Die SumUp-SDKs (`com.sumup:merchant-sdk`, `SumUpSDK`) sind nicht Teil dieses Pakets
+Apache License 2.0, siehe `LICENSE`. Die SumUp-SDKs (`com.sumup:merchant-sdk`, `com.sumup.tap-to-pay:utopia-sdk`, `SumUpSDK`) sind nicht Teil dieses Pakets
 und unterliegen den Bedingungen von SumUp. / The SumUp SDKs are not part of this package and are subject to SumUp's own terms.

@@ -112,3 +112,19 @@ class SumupAuftrag {
   final String? titel;
   final ZahlWeg weg;
 }
+
+/// Zugriffstoken für Tap to Pay auf Android. Lebt nur im Speicher; [toString] zeigt ihn nie.
+class SumupToken {
+  const SumupToken({required this.accessToken, this.gueltigBis});
+
+  final String accessToken;
+
+  /// Ablauf des Tokens; ohne Angabe gilt er fünf Minuten ab Abholung.
+  final DateTime? gueltigBis;
+
+  @override
+  String toString() => 'SumupToken(gueltigBis: $gueltigBis)';
+}
+
+/// Liefert einen frischen Token oder `null`. Wird oft gerufen, auch mitten in einer Zahlung.
+typedef SumupTokenQuelle = Future<SumupToken?> Function();

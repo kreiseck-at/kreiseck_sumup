@@ -7,6 +7,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// Merkt sich, wonach „Spätes Ergebnis“ gefragt hat; ruft nie das Gerät.
 class _FalschesSumup extends KreiseckSumup {
   SumupAuftrag? gefragt;
+  final quellen = <SumupTokenQuelle?>[];
+
+  @override
+  Future<void> tapToPayTokenQuelle(SumupTokenQuelle? quelle) async => quellen.add(quelle);
 
   @override
   Future<SumupAusgang?> spaetesErgebnis(SumupAuftrag auftrag) async {
@@ -15,17 +19,26 @@ class _FalschesSumup extends KreiseckSumup {
   }
 }
 
+/// Die Startseite ist eine lange Liste; ein hoher Bildschirm baut alle Knöpfe.
+void _hoch(WidgetTester tester) {
+  tester.view.physicalSize = const Size(1080, 3000);
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.reset);
+}
+
 void main() {
   testWidgets('Beispiel-App zeigt die Knöpfe', (tester) async {
+    _hoch(tester);
     SharedPreferences.setMockInitialValues({});
     await tester.pumpWidget(const BeispielApp());
-    for (final t in ['Starten', 'Tap to Pay prüfen', 'Kassieren', 'Vergessen']) {
+    for (final t in ['Starten', 'Token setzen', 'Tap to Pay prüfen', 'Kassieren', 'Vergessen']) {
       expect(find.text(t), findsOneWidget);
     }
-    expect(find.byType(TextField), findsNWidgets(3));
+    expect(find.byType(TextField), findsNWidgets(4));
   });
 
   testWidgets('nach einem Neustart fragt „Spätes Ergebnis“ nach der gemerkten Zahlung', (tester) async {
+    _hoch(tester);
     SharedPreferences.setMockInitialValues({
       'beispiel.letzterAuftrag': ['250', 'test-42-1', 'leser'],
     });
@@ -42,5 +55,30 @@ void main() {
     expect(sumup.gefragt?.betragCent, 250);
     expect(sumup.gefragt?.weg, ZahlWeg.leser);
     expect(find.textContaining('nichts gemerkt'), findsOneWidget);
+  });
+
+  testWidgets('„Token setzen“ gibt den Zugriffstoken als Quelle, leer löscht sie', (tester) async {
+    _hoch(tester);
+    SharedPreferences.setMockInitialValues({});
+    final sumup = _FalschesSumup();
+    await tester.pumpWidget(MaterialApp(home: Startseite(sumup: sumup)));
+    await tester.pumpAndSettle();
+
+    final feld = find.widgetWithText(TextField, 'Zugriffstoken');
+    expect(tester.widget<TextField>(feld).obscureText, isTrue);
+    await tester.enterText(feld, ' tok-geheim ');
+    await tester.ensureVisible(find.text('Token setzen'));
+    await tester.tap(find.text('Token setzen'));
+    await tester.pumpAndSettle();
+    expect(sumup.quellen, hasLength(1));
+    final token = await sumup.quellen.single!();
+    expect(token?.accessToken, 'tok-geheim');
+    expect(find.textContaining('Token gesetzt'), findsOneWidget);
+
+    await tester.enterText(feld, '');
+    await tester.tap(find.text('Token setzen'));
+    await tester.pumpAndSettle();
+    expect(sumup.quellen.last, isNull);
+    expect(find.textContaining('Token gelöscht'), findsOneWidget);
   });
 }

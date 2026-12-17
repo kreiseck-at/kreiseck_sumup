@@ -31,6 +31,8 @@ class _StartseiteState extends State<Startseite> {
   // Für den Gerätetest per --dart-define vorbelegbar, damit der Key nie im Repo steht.
   final _key = TextEditingController(text: const String.fromEnvironment('SUMUP_AFFILIATE_KEY'));
   final _token = TextEditingController();
+  // Zugriffstoken für Tap to Pay auf Android: nur im Speicher, nie gemerkt, nie ausgegeben.
+  final _zugriff = TextEditingController();
   final _betrag = TextEditingController(text: '100');
   final _zeilen = <String>[];
   ZahlWeg _weg = ZahlWeg.leser;
@@ -70,6 +72,7 @@ class _StartseiteState extends State<Startseite> {
   void dispose() {
     _key.dispose();
     _token.dispose();
+    _zugriff.dispose();
     _betrag.dispose();
     super.dispose();
   }
@@ -160,6 +163,24 @@ class _StartseiteState extends State<Startseite> {
               _knopf('Leser einrichten', () => _lauf('Leser einrichten', () async {
                     await _sumup.leserEinstellungen();
                     return 'zurück';
+                  })),
+            ]),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _zugriff,
+              obscureText: true,
+              decoration: const InputDecoration(labelText: 'Zugriffstoken'),
+            ),
+            const SizedBox(height: 8),
+            Wrap(spacing: 8, runSpacing: 8, children: [
+              _knopf('Token setzen', () => _lauf('Token setzen', () async {
+                    final token = _zugriff.text.trim();
+                    if (token.isEmpty) {
+                      await _sumup.tapToPayTokenQuelle(null);
+                      return 'Token gelöscht';
+                    }
+                    await _sumup.tapToPayTokenQuelle(() async => SumupToken(accessToken: token));
+                    return 'Token gesetzt';
                   })),
               _knopf('Tap to Pay prüfen', () => _lauf('Tap to Pay Stand', () async => (await _sumup.tapToPayStand()).name)),
               _knopf('Tap to Pay aktivieren', () => _lauf('Tap to Pay aktivieren', () async {

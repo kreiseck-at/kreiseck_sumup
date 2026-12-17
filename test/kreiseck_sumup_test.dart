@@ -12,6 +12,15 @@ class _FalschesNativ implements SumupNativ {
   Object? speicherFehler;
   Object? standFehler;
   TapToPayRoh stand = TapToPayRoh(eingebaut: true);
+  final quellen = <bool>[];
+  Object? quelleFehler;
+
+  @override
+  Future<void> tapToPayQuelle(bool gesetzt) async {
+    aufrufe.add('tapToPayQuelle');
+    quellen.add(gesetzt);
+    if (quelleFehler != null) throw quelleFehler!;
+  }
 
   @override
   Future<bool> starten(String affiliateKey) async {
@@ -228,6 +237,82 @@ void main() {
           TapToPayStand.unbekannt);
       expect(await stand(TapToPayRoh(eingebaut: true, iosFehler: 'accountNotLoggedIn')),
           TapToPayStand.unbekannt);
+    });
+  });
+
+  group('tapToPayTokenQuelle', () {
+    SumupRueckruf? handler;
+    late _FalschesNativ n;
+    late KreiseckSumup s;
+
+    setUp(() {
+      handler = null;
+      n = _FalschesNativ();
+      s = KreiseckSumup(
+        nativ: n,
+        plattform: SumupPlattform.android,
+        rueckrufSetzen: (h) => handler = h,
+        tokenFrist: const Duration(milliseconds: 50),
+      );
+    });
+
+    test('Token mit Ablauf', () async {
+      final bis = DateTime.utc(2026, 12, 17, 12);
+      await s.tapToPayTokenQuelle(
+          () async => SumupToken(accessToken: 'tok-geheim', gueltigBis: bis));
+      expect(n.quellen, [true]);
+      final t = await handler!.tokenHolen();
+      expect(t!.token, 'tok-geheim');
+      expect(t.gueltigBisMs, bis.millisecondsSinceEpoch);
+    });
+
+    test('Token ohne Ablauf', () async {
+      await s.tapToPayTokenQuelle(() async => const SumupToken(accessToken: 'tok-geheim'));
+      final t = await handler!.tokenHolen();
+      expect(t!.token, 'tok-geheim');
+      expect(t.gueltigBisMs, isNull);
+    });
+
+    test('Quelle ohne Token oder mit leerem Token liefert null', () async {
+      await s.tapToPayTokenQuelle(() async => null);
+      expect(await handler!.tokenHolen(), isNull);
+      await s.tapToPayTokenQuelle(() async => const SumupToken(accessToken: ''));
+      expect(await handler!.tokenHolen(), isNull);
+    });
+
+    test('Quelle wirft liefert null', () async {
+      await s.tapToPayTokenQuelle(() async => throw StateError('kein Netz'));
+      expect(await handler!.tokenHolen(), isNull);
+      await s.tapToPayTokenQuelle(() => throw StateError('sofort'));
+      expect(await handler!.tokenHolen(), isNull);
+    });
+
+    test('Quelle haengt liefert null nach der Frist', () async {
+      final nie = Completer<SumupToken?>();
+      await s.tapToPayTokenQuelle(() => nie.future);
+      final uhr = Stopwatch()..start();
+      expect(await handler!.tokenHolen(), isNull);
+      expect(uhr.elapsedMilliseconds, greaterThanOrEqualTo(45));
+      expect(uhr.elapsedMilliseconds, lessThan(2000));
+    });
+
+    test('null loescht die Quelle', () async {
+      await s.tapToPayTokenQuelle(() async => const SumupToken(accessToken: 'tok-geheim'));
+      await s.tapToPayTokenQuelle(null);
+      expect(handler, isNull);
+      expect(n.quellen, [true, false]);
+    });
+
+    test('wirft nie, auch wenn nativ wirft', () async {
+      n.quelleFehler = PlatformException(code: 'x');
+      await s.tapToPayTokenQuelle(() async => const SumupToken(accessToken: 'tok-geheim'));
+      await s.tapToPayTokenQuelle(null);
+      n.quelleFehler = MissingPluginException();
+      await s.tapToPayTokenQuelle(() async => null);
+    });
+
+    test('Token steht nie im Text', () {
+      expect(const SumupToken(accessToken: 'tok-geheim').toString(), isNot(contains('tok-geheim')));
     });
   });
 

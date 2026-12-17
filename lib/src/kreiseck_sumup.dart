@@ -61,15 +61,23 @@ class SumupSpeicher {
 /// Sichere Dart-Schicht über den nativen SumUp-SDKs.
 /// Nach dem Start einer Zahlung wirft [kassieren] nie.
 class KreiseckSumup {
-  KreiseckSumup({SumupNativ? nativ, SumupPlattform? plattform})
-      : _nativ = nativ ?? SumupNativ(),
+  KreiseckSumup({
+    SumupNativ? nativ,
+    SumupPlattform? plattform,
+    @visibleForTesting void Function(SumupRueckruf?)? rueckrufSetzen,
+    @visibleForTesting Duration tokenFrist = const Duration(seconds: 10),
+  })  : _nativ = nativ ?? SumupNativ(),
         _plattform = plattform ??
             (defaultTargetPlatform == TargetPlatform.iOS
                 ? SumupPlattform.ios
-                : SumupPlattform.android);
+                : SumupPlattform.android),
+        _rueckrufSetzen = rueckrufSetzen ?? SumupRueckruf.setUp,
+        _tokenFrist = tokenFrist;
 
   final SumupNativ _nativ;
   final SumupPlattform _plattform;
+  final void Function(SumupRueckruf?) _rueckrufSetzen;
+  final Duration _tokenFrist;
   String? _key;
   bool _laeuft = false;
 
@@ -225,6 +233,17 @@ class KreiseckSumup {
     }
   }
 
+  /// Setzt die Quelle des Zugriffstokens für Tap to Pay auf Android; `null` löscht sie.
+  /// Ohne Quelle meldet [tapToPayStand] `nichtAngemeldet`. Wirft nie.
+  Future<void> tapToPayTokenQuelle(SumupTokenQuelle? quelle) async {
+    _rueckrufSetzen(quelle == null ? null : _TokenRueckruf(quelle, _tokenFrist));
+    try {
+      await _nativ.tapToPayQuelle(quelle != null);
+    } catch (_) {
+      // Ohne Plugin gibt es nichts zu melden.
+    }
+  }
+
   /// Wirft nie; null bei Fehler.
   Future<String?> tapToPayProduktname() async {
     try {
@@ -265,6 +284,25 @@ class KreiseckSumup {
       final roh = await _nativ.spaetesErgebnis(auftrag.fremdKennung);
       if (roh == null) return null;
       return einstufen(roh, auftrag: auftrag, plattform: _plattform);
+    } catch (_) {
+      return null;
+    }
+  }
+}
+
+/// Beantwortet die Token-Frage des Plugins; jeder Fehler und jedes Warten über die Frist ist `null`.
+class _TokenRueckruf implements SumupRueckruf {
+  _TokenRueckruf(this._quelle, this._frist);
+
+  final SumupTokenQuelle _quelle;
+  final Duration _frist;
+
+  @override
+  Future<TokenRoh?> tokenHolen() async {
+    try {
+      final t = await _quelle().timeout(_frist);
+      if (t == null || t.accessToken.isEmpty) return null;
+      return TokenRoh(token: t.accessToken, gueltigBisMs: t.gueltigBis?.millisecondsSinceEpoch);
     } catch (_) {
       return null;
     }
