@@ -1,0 +1,177 @@
+package com.kreiseck.sumup
+
+import android.content.Context
+import android.content.pm.PackageManager
+import android.nfc.NfcAdapter
+import androidx.test.core.app.ApplicationProvider
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowNfcAdapter
+
+@RunWith(RobolectricTestRunner::class)
+class TapToPayStandTest {
+  private val sdk = FalschesSdkTor()
+  private val tor = FalschesTapToPayTor()
+  private var erzeugt = 0
+  private var geholt = 0
+  private var token: TokenRoh? = TokenRoh("tok-geheim", null)
+  private val context: Context get() = ApplicationProvider.getApplicationContext()
+  private val halter = TokenHalter(
+    holen = { geholt++; token },
+    aufHauptthread = { false },
+    holOrt = Dispatchers.Unconfined,
+  )
+  private lateinit var plugin: KreiseckSumupPlugin
+
+  @Before
+  fun vorbereiten() {
+    TtpStart.zuruecksetzen()
+    nfc(vorhanden = true, an = true)
+    plugin = KreiseckSumupPlugin(sdk, { erzeugt++; tor }, true, halter)
+    plugin.kontext = context
+    plugin.tapToPayQuelle(true)
+  }
+
+  @After
+  fun aufraeumen() {
+    TtpStart.zuruecksetzen()
+  }
+
+  private fun nfc(vorhanden: Boolean, an: Boolean) {
+    shadowOf(context.packageManager).setSystemFeature(PackageManager.FEATURE_NFC, vorhanden)
+    ShadowNfcAdapter.setNfcHardwareExists(vorhanden)
+    if (vorhanden) shadowOf(NfcAdapter.getDefaultAdapter(context)).setEnabled(an)
+  }
+
+  private fun stand() = runBlocking { plugin.tapToPayStand() }
+
+  @Test
+  fun `nicht eingebaut`() {
+    val p = KreiseckSumupPlugin(sdk, { erzeugt++; tor }, false, halter)
+    p.kontext = context
+    val r = runBlocking { p.tapToPayStand() }
+    assertFalse(r.eingebaut)
+    assertEquals(0, erzeugt)
+  }
+
+  @Test
+  @Config(sdk = [26])
+  fun `Android 8 ist zu alt und erzeugt kein Tor`() {
+    val r = stand()
+    assertTrue(r.eingebaut)
+    assertEquals("osZuAlt", r.androidGrund)
+    assertEquals(0, erzeugt)
+    assertTrue(tor.aufrufe.isEmpty())
+  }
+
+  @Test
+  fun `ohne NFC`() {
+    nfc(vorhanden = false, an = false)
+    assertEquals("keinNfc", stand().androidGrund)
+    assertTrue(tor.aufrufe.isEmpty())
+  }
+
+  @Test
+  fun `NFC aus`() {
+    nfc(vorhanden = true, an = false)
+    assertEquals("nfcAus", stand().androidGrund)
+    assertTrue(tor.aufrufe.isEmpty())
+  }
+
+  @Test
+  fun `ohne Token-Quelle`() {
+    plugin.tapToPayQuelle(false)
+    assertEquals("keinToken", stand().androidGrund)
+    assertTrue(tor.aufrufe.isEmpty())
+  }
+
+  @Test
+  fun `Quelle liefert keinen Token`() {
+    token = null
+    assertEquals("keinToken", stand().androidGrund)
+    assertTrue(tor.aufrufe.isEmpty())
+  }
+
+  @Test
+  fun `init scheitert mit 302`() {
+    tor.initFehler = TtpFehler(302)
+    val r = stand()
+    assertEquals("init", r.androidGrund)
+    assertEquals(302L, r.androidCode)
+    assertNull(r.verfuegbar)
+  }
+
+  @Test
+  fun `bereit und zweiter Stand startet nicht erneut`() {
+    val r = stand()
+    assertEquals(true, r.verfuegbar)
+    assertEquals(true, r.aktiviert)
+    assertNull(r.androidGrund)
+    assertEquals("tok-geheim", tor.tokenBeimInit)
+    stand()
+    assertEquals(listOf("init"), tor.aufrufe)
+  }
+
+  @Test
+  fun `107 gilt als gestartet`() {
+    tor.initFehler = TtpFehler(107)
+    assertEquals(true, stand().verfuegbar)
+    tor.initFehler = null
+    stand()
+    assertEquals(listOf("init"), tor.aufrufe)
+  }
+
+  @Test
+  fun `gescheiterter Start wird nicht gemerkt`() {
+    tor.initFehler = TtpFehler(105)
+    stand()
+    tor.initFehler = null
+    assertEquals(true, stand().verfuegbar)
+    assertEquals(listOf("init", "init"), tor.aufrufe)
+  }
+
+  @Test
+  fun `Aktivieren ist auf Android der Stand`() {
+    val r = runBlocking { plugin.tapToPayAktivieren() }
+    assertEquals(true, r.verfuegbar)
+  }
+
+  @Test
+  fun `vergessen beendet das SDK und leert den Token`() {
+    stand()
+    runBlocking { plugin.vergessen() }
+    assertEquals(listOf("init", "beenden"), tor.aufrufe)
+    val vorher = geholt
+    stand()
+    assertEquals(listOf("init", "beenden", "init"), tor.aufrufe)
+    assertEquals(vorher + 1, geholt)
+  }
+
+  @Test
+  fun `abmelden beendet das SDK`() {
+    stand()
+    runBlocking { plugin.abmelden() }
+    assertEquals(listOf("init", "beenden"), tor.aufrufe)
+  }
+
+  @Test
+  fun `Quelle weg leert den Token`() {
+    stand()
+    val vorher = geholt
+    plugin.tapToPayQuelle(false)
+    plugin.tapToPayQuelle(true)
+    runBlocking { halter.auffrischen() }
+    assertEquals(vorher + 1, geholt)
+  }
+}

@@ -192,6 +192,7 @@ class KreiseckSumup {
 
   TapToPayStand _stand(TapToPayRoh r) {
     if (!r.eingebaut) return TapToPayStand.nichtEingebaut;
+    if (_plattform == SumupPlattform.android) return _androidStand(r);
     final fehlerCode = r.iosFehler == 'fremd' ? null : r.iosFehlerCode;
     if (fehlerCode == 103 || fehlerCode == 104) return TapToPayStand.geraetUngeeignet;
     if (r.iosFehler == 'accountNotLoggedIn') return TapToPayStand.nichtAngemeldet;
@@ -199,6 +200,29 @@ class KreiseckSumup {
     if (r.aktiviert == false || fehlerCode == 101) return TapToPayStand.aktivierungNoetig;
     if (r.verfuegbar == true && r.aktiviert == true) return TapToPayStand.bereit;
     return TapToPayStand.unbekannt;
+  }
+
+  /// Android: Grund und Code aus dem Plugin; nur `init`-Codes aus der Tabelle sagen mehr als unbekannt.
+  TapToPayStand _androidStand(TapToPayRoh r) {
+    final code = r.androidCode;
+    switch (r.androidGrund) {
+      case 'osZuAlt' || 'keinNfc':
+        return TapToPayStand.geraetUngeeignet;
+      case 'nfcAus':
+        return TapToPayStand.nfcAus;
+      case 'keinToken':
+        return TapToPayStand.nichtAngemeldet;
+      case 'init':
+        if (code == 105 || code == 202) return TapToPayStand.nichtAngemeldet;
+        if (code != null && code >= 301 && code <= 305) return TapToPayStand.sicherheitspruefung;
+        if (code == 1101) return TapToPayStand.landNichtFrei;
+        return TapToPayStand.unbekannt;
+      case null:
+        if (r.verfuegbar == true && r.aktiviert == true) return TapToPayStand.bereit;
+        return TapToPayStand.unbekannt;
+      default:
+        return TapToPayStand.unbekannt;
+    }
   }
 
   /// Wirft nie; null bei Fehler.

@@ -4,9 +4,12 @@ import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.nfc.NfcAdapter
+import android.os.Build
 import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.embedding.engine.plugins.activity.ActivityAware
 import io.flutter.embedding.engine.plugins.activity.ActivityPluginBinding
+import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.PluginRegistry
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.coroutines.resume
@@ -20,6 +23,7 @@ class KreiseckSumupPlugin internal constructor(
   private val sdk: SdkTor,
   private val ttp: TapToPayErzeuger = { TapToPayFabrik.erzeugen(it) },
   private val ttpEingebaut: Boolean = TapToPayFabrik.eingebaut,
+  private val halter: TokenHalter = TtpProzess.halter,
 ) : FlutterPlugin, ActivityAware, PluginRegistry.ActivityResultListener, SumupNativ {
 
   constructor() : this(EchtesSdkTor())
@@ -27,6 +31,9 @@ class KreiseckSumupPlugin internal constructor(
   internal var kontext: Context? = null
   private var activity: Activity? = null
   private var bindung: ActivityPluginBinding? = null
+  private var bote: BinaryMessenger? = null
+  private var quelleGesetzt = false
+  private var torSpeicher: TapToPayTor? = null
 
   companion object {
     @Volatile
@@ -41,12 +48,17 @@ class KreiseckSumupPlugin internal constructor(
 
   override fun onAttachedToEngine(binding: FlutterPlugin.FlutterPluginBinding) {
     kontext = binding.applicationContext
+    bote = binding.binaryMessenger
     SumupNativ.setUp(binding.binaryMessenger, this)
   }
 
   override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
     SumupNativ.setUp(binding.binaryMessenger, null)
     Vorgaenge.verwaisen(this)
+    // Der Token bleibt im Halter: eine laufende Zahlung braucht ihn weiter.
+    TtpProzess.loeseQuelle(this)
+    quelleGesetzt = false
+    bote = null
     kontext = null
   }
 
@@ -212,6 +224,7 @@ class KreiseckSumupPlugin internal constructor(
   }
 
   override suspend fun abmelden() {
+    tapToPayBeenden()
     if (!gestartet()) return
     try {
       sdk.abmelden()
@@ -230,9 +243,51 @@ class KreiseckSumupPlugin internal constructor(
     return SumupSpeicher.stand(ctx)
   }
 
-  override suspend fun tapToPayStand(): TapToPayRoh = TapToPayRoh(eingebaut = false)
+  /**
+   * Prüft Gerät, NFC und Token-Quelle und startet das SDK einmal je Prozess. Die SDK-Klassen
+   * werden erst ab Android 11 angefasst.
+   */
+  override suspend fun tapToPayStand(): TapToPayRoh {
+    if (!ttpEingebaut) return TapToPayRoh(eingebaut = false)
+    if (Build.VERSION.SDK_INT < 30) return ttpGrund("osZuAlt")
+    val ctx = kontext ?: return ttpGrund("init")
+    val nfc = try {
+      NfcAdapter.getDefaultAdapter(ctx)
+    } catch (fehler: Exception) {
+      null
+    } ?: return ttpGrund("keinNfc")
+    val nfcAn = try {
+      nfc.isEnabled
+    } catch (fehler: Exception) {
+      false
+    }
+    if (!nfcAn) return ttpGrund("nfcAus")
+    if (!quelleGesetzt || !halter.auffrischen()) return ttpGrund("keinToken")
+    val tor = tor() ?: return ttpGrund("init")
+    TtpStart.sicherstellen(tor, halter).onFailure { return ttpGrund("init", (it as? TtpFehler)?.code) }
+    return TapToPayRoh(eingebaut = true, verfuegbar = true, aktiviert = true)
+  }
 
-  override suspend fun tapToPayAktivieren(): TapToPayRoh = TapToPayRoh(eingebaut = false)
+  /** Auf Android gibt es keine eigene Aktivierung. */
+  override suspend fun tapToPayAktivieren(): TapToPayRoh = tapToPayStand()
+
+  private fun ttpGrund(grund: String, code: Int? = null) =
+    TapToPayRoh(eingebaut = true, androidGrund = grund, androidCode = code?.toLong())
+
+  private fun tor(): TapToPayTor? {
+    torSpeicher?.let { return it }
+    val ctx = kontext ?: return null
+    return try {
+      ttp(ctx)?.also { torSpeicher = it }
+    } catch (fehler: Throwable) {
+      null
+    }
+  }
+
+  private suspend fun tapToPayBeenden() {
+    if (ttpEingebaut && TtpStart.istGestartet) tor()?.let { TtpStart.beenden(it) }
+    halter.leeren()
+  }
 
   override fun tapToPayProduktname(): String? = null
 
@@ -284,5 +339,17 @@ class KreiseckSumupPlugin internal constructor(
 
   override fun spaetesErgebnis(fremdKennung: String): ZahlungRoh? = Vorgaenge.spaet(fremdKennung)
 
-  override fun tapToPayQuelle(gesetzt: Boolean) {}
+  /** Dart meldet, ob eine Token-Quelle gesetzt ist; ohne Quelle gilt kein Token mehr. */
+  override fun tapToPayQuelle(gesetzt: Boolean) {
+    quelleGesetzt = gesetzt
+    if (gesetzt) {
+      bote?.let { b ->
+        val rueckruf = SumupRueckruf(b)
+        TtpProzess.setzeQuelle(this) { rueckruf.tokenHolen() }
+      }
+    } else {
+      TtpProzess.loeseQuelle(this)
+      halter.leeren()
+    }
+  }
 }

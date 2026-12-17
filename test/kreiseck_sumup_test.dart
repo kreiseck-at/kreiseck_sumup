@@ -131,10 +131,12 @@ void main() {
     expect((await s.speicher()).lesbar, isFalse);
   });
 
-  group('tapToPayStand', () {
+  group('tapToPayStand iOS', () {
+    // Die Felder dieser Fälle meldet nur das iOS-Plugin.
     Future<TapToPayStand> stand(TapToPayRoh r) async {
-      final (s, n) = await _gestartet();
-      n.stand = r;
+      final n = _FalschesNativ()..stand = r;
+      final s = KreiseckSumup(nativ: n, plattform: SumupPlattform.ios);
+      await s.starten(affiliateKey: 'key');
       return s.tapToPayStand();
     }
 
@@ -176,6 +178,56 @@ void main() {
       final (s, n) = await _gestartet();
       n.standFehler = PlatformException(code: 'x');
       expect(await s.tapToPayStand(), TapToPayStand.unbekannt);
+    });
+  });
+
+  group('tapToPayStand Android', () {
+    Future<TapToPayStand> stand(TapToPayRoh r) async {
+      final (s, n) = await _gestartet();
+      n.stand = r;
+      return s.tapToPayStand();
+    }
+
+    TapToPayRoh grund(String g, [int? code]) =>
+        TapToPayRoh(eingebaut: true, androidGrund: g, androidCode: code);
+
+    test('nicht eingebaut', () async {
+      expect(await stand(TapToPayRoh(eingebaut: false)), TapToPayStand.nichtEingebaut);
+    });
+    test('Gerät', () async {
+      expect(await stand(grund('osZuAlt')), TapToPayStand.geraetUngeeignet);
+      expect(await stand(grund('keinNfc')), TapToPayStand.geraetUngeeignet);
+      expect(await stand(grund('nfcAus')), TapToPayStand.nfcAus);
+    });
+    test('Anmeldung', () async {
+      expect(await stand(grund('keinToken')), TapToPayStand.nichtAngemeldet);
+      expect(await stand(grund('init', 105)), TapToPayStand.nichtAngemeldet);
+      expect(await stand(grund('init', 202)), TapToPayStand.nichtAngemeldet);
+    });
+    test('Sicherheitsprüfung 301 bis 305', () async {
+      for (final c in [301, 302, 303, 304, 305]) {
+        expect(await stand(grund('init', c)), TapToPayStand.sicherheitspruefung, reason: '$c');
+      }
+      expect(await stand(grund('init', 306)), TapToPayStand.unbekannt);
+    });
+    test('Land nicht frei', () async {
+      expect(await stand(grund('init', 1101)), TapToPayStand.landNichtFrei);
+    });
+    test('unbekannt', () async {
+      expect(await stand(grund('init', 999)), TapToPayStand.unbekannt);
+      expect(await stand(grund('init')), TapToPayStand.unbekannt);
+      expect(await stand(grund('neu')), TapToPayStand.unbekannt);
+      expect(await stand(TapToPayRoh(eingebaut: true)), TapToPayStand.unbekannt);
+    });
+    test('bereit', () async {
+      expect(await stand(TapToPayRoh(eingebaut: true, verfuegbar: true, aktiviert: true)),
+          TapToPayStand.bereit);
+    });
+    test('iOS-Felder zählen auf Android nicht', () async {
+      expect(await stand(TapToPayRoh(eingebaut: true, verfuegbar: true, aktiviert: false)),
+          TapToPayStand.unbekannt);
+      expect(await stand(TapToPayRoh(eingebaut: true, iosFehler: 'accountNotLoggedIn')),
+          TapToPayStand.unbekannt);
     });
   });
 
