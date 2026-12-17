@@ -79,7 +79,8 @@ vergibt. Es kommt nur mit dem Bau-Schalter in die App; ohne Schalter enthält di
 - Token: Das SDK verlangt einen Zugriffstoken des Händlers, oft und auch mitten in einer Zahlung. Die App gibt eine
   Quelle; sie muss in 10 Sekunden antworten, sonst gilt: kein Token. Der Token lebt nur im Speicher, das Paket
   speichert und protokolliert ihn nie. Ohne Quelle meldet `tapToPayStand()` `nichtAngemeldet`. Eine neu gesetzte
-  Quelle verwirft den bisherigen Token; bei einem Händlerwechsel vorher `abmelden()`, das beendet auch das SDK.
+  Quelle verwirft den bisherigen Token und lässt einen laufenden Abruf scheitern: die Quelle einmal setzen (etwa nach
+  der Anmeldung), nicht vor jeder Zahlung. Bei einem Händlerwechsel vorher `abmelden()`, das beendet auch das SDK.
 
   ```dart
   await sumup.tapToPayTokenQuelle(() async {
@@ -97,6 +98,10 @@ vergibt. Es kommt nur mit dem Bau-Schalter in die App; ohne Schalter enthält di
   `sicherheitspruefung` (SDK-Codes 301 bis 305).
 - Endet der Prozess der App während einer Zahlung, beendet sich der SDK-Prozess mit. Die Zahlung ist dann unklar;
   bei SumUp steht sie zuerst auf `PENDING`. Endet nur die Flutter-Engine, liefert `spaetesErgebnis` das Ergebnis nach.
+- Meldet das SDK nach 7 Minuten kein Ende, liefert `kassieren` `SumupUnklar` und die Kasse ist wieder frei; kommt das
+  Ergebnis später doch, liefert es `spaetesErgebnis`.
+- Jeder Versuch braucht eine neue `fremdKennung`, auch nach einem Abbruch (SumUp legt schon dann einen Eintrag an).
+  Nach `SumupUnklar` nie mit derselben Kennung wiederholen, sondern erst klären.
 
 ## English
 
@@ -116,7 +121,10 @@ plus the SDK's Maven credentials `kreiseckSumupTtpMavenUser` and `kreiseckSumupT
 the app adds SumUp's Tap to Pay repository limited to the groups `com.sumup.tap-to-pay` and `ca.amadis.agnos`
 (snippet above). It needs Android 11+ with NFC; the app keeps minSdk 26. The app provides the merchant's access token
 through `tapToPayTokenQuelle`, which must answer within 10 seconds; the token is kept in memory only. Setting a new source
-drops the cached token; call `abmelden()` before switching merchants, which also tears the SDK down.
+drops the cached token and fails a fetch in flight, so set it once (e.g. after login), not before every payment;
+call `abmelden()` before switching merchants, which also tears the SDK down. If the SDK reports no end within 7 minutes,
+`kassieren` returns unclear and frees the till; a result arriving later is delivered by `spaetesErgebnis`.
+Every attempt needs a new `fremdKennung`; never retry an unclear payment with the same one.
 The SDK adds permissions (camera, NFC, overlay, location), about 30 MB of native libraries per ABI, `largeHeap` and an
 AppCompat application theme, and runs the payment in the process `:tap_to_pay_process`, where the app's
 `Application.onCreate` runs as well. Live payments need a non-debuggable build without USB debugging or an ADB session.
