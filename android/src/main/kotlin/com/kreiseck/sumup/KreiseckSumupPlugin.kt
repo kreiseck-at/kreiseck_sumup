@@ -16,9 +16,13 @@ import kotlinx.coroutines.suspendCancellableCoroutine
  * Pigeon-Host über dem SumUp-SDK. Rohwerte gehen unbewertet an Dart; der
  * Affiliate-Key lebt prozessweit, damit eine neue Engine ihn nicht verliert.
  */
-class KreiseckSumupPlugin(
-  private val sdk: SdkTor = EchtesSdkTor(),
+class KreiseckSumupPlugin internal constructor(
+  private val sdk: SdkTor,
+  private val ttp: TapToPayErzeuger = { TapToPayFabrik.erzeugen(it) },
+  private val ttpEingebaut: Boolean = TapToPayFabrik.eingebaut,
 ) : FlutterPlugin, ActivityAware, PluginRegistry.ActivityResultListener, SumupNativ {
+
+  constructor() : this(EchtesSdkTor())
 
   internal var kontext: Context? = null
   private var activity: Activity? = null
@@ -237,6 +241,8 @@ class KreiseckSumupPlugin(
    * offen: das Ergebnis der Activity kommt trotzdem und wird dann als „spät“ gemerkt, nie verworfen.
    */
   override suspend fun kassieren(auftrag: ZahlAuftrag): ZahlungRoh {
+    // Tap to Pay geht nie in den Leser-Weg, auch nicht ohne eingebautes SDK.
+    if (auftrag.weg == ZahlWeg.TAP_TO_PAY) return tapToPayKassieren(auftrag)
     val fenster = activity ?: return leereZahlung(keinFenster = true)
     val key = schluessel ?: throw nichtGestartet()
     return suspendCancellableCoroutine { fortsetzung ->
@@ -268,6 +274,12 @@ class KreiseckSumupPlugin(
         Vorgaenge.beantworten(Anfrage.KASSIEREN, leereZahlung(ohneErgebnis = true), this)
       }
     }
+  }
+
+  /** Zahlung über Tap to Pay; ohne eingebautes SDK lief nichts. */
+  private suspend fun tapToPayKassieren(auftrag: ZahlAuftrag): ZahlungRoh {
+    if (!ttpEingebaut) return leereZahlung(ttpEreignis = "nichtEingebaut")
+    return leereZahlung(ttpEreignis = "nichtEingebaut")
   }
 
   override fun spaetesErgebnis(fremdKennung: String): ZahlungRoh? = Vorgaenge.spaet(fremdKennung)
