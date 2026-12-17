@@ -41,4 +41,18 @@ for m in CAMERA HIDE_OVERLAY_WINDOWS libmpoc.so; do
   fi
 done
 echo "mit Schalter: Tap to Pay im APK (CAMERA, HIDE_OVERLAY_WINDOWS, libmpoc.so)"
+
+# Room ruft den leeren Konstruktor der erzeugten Datenbank per Reflexion auf (WorkManager
+# aus dem SDK: WorkDatabase_Impl, beim App-Start). Entfernt R8 ihn, stürzt die App sofort ab.
+nutzung=build/app/outputs/mapping/release/usage.txt
+if [ ! -f "$nutzung" ]; then
+  echo "FEHLER: $nutzung fehlt, R8 lief nicht" >&2
+  exit 1
+fi
+weg=$(awk '/^[^ \t].*:$/ { k = $0; next } /<init>\(\)$/ && k ~ /_Impl:$/ { print k }' "$nutzung" | sort -u)
+if [ -n "$weg" ]; then
+  echo "FEHLER: R8 hat den leeren Konstruktor entfernt: $(echo $weg)" >&2
+  exit 1
+fi
+echo "mit Schalter: Room-Datenbanken behalten ihren leeren Konstruktor"
 echo OK

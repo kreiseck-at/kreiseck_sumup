@@ -72,6 +72,7 @@ android {
 
     defaultConfig {
         minSdk = 26
+        if (tapToPay) consumerProguardFiles("proguard-tap-to-pay.pro")
     }
 
     testOptions {
