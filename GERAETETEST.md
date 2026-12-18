@@ -61,6 +61,41 @@ Gerät: iPhone 16 Pro Max, iOS 27.2.1  Fassung: 1.0.0, Beispiel-App mit Entitlem
 - [x] Ohne Karte abgebrochen/abgelaufen: abgelehnt, iOS-Status FAILED (zweimal)
 - [ ] Codes 103 und 104 nachprüfen (geraetUngeeignet) – nur mit passendem Gerät
 
+## Android Tap to Pay
+
+Gerät: Galaxy A54 (SM-A546B), Android 17  Fassung: 1.1.0 (a4d8e23, Release-Bau mit `kreiseckSumupTapToPay=true`)
+Datum: 18.12.2026
+
+Rauchlauf mit Sandbox-Händler, USB-Debugging an (die Sandbox lässt das zu; live bricht das SDK dann schon beim
+Zahlungsstart ab):
+
+- [x] App startet ohne Absturz. Fund und Fix 2120b08: R8 hatte den leeren Konstruktor von `WorkDatabase_Impl`
+      entfernt (WorkManager aus dem SDK), die App stürzte schon beim Start ab.
+- [x] Token setzen, Stand: bereit (SDK-Start und Token-Abruf über das echte SDK). Fund und Fix a4d8e23: der Dienst im
+      Prozess `:tap_to_pay_process` stürzte beim Start ab, weil R8 Teile des SDK entfernt hatte, die dessen nativer Teil
+      per Reflexion braucht. Seit SDK 1.1.7 schalten dessen Regeln das Schrumpfen nicht mehr ab.
+- [x] Kassieren ohne Starten: Fehler SumupNichtGestartet (der Affiliate Key kommt über Starten).
+- [x] Kassieren über Tap to Pay: das SumUp-Fenster wartet auf die Karte (NFC im Lesemodus); Zurück → abgebrochen,
+      Grund vorDerKarte, Code null.
+- [ ] 1 EUR in der Sandbox mit Karte (Zahlungskern, PIN-Eingabe und Netz im Release-Bau)
+
+Live, Entwickleroptionen und USB-Debugging aus (der Inhaber bedient):
+
+- [ ] Stand: bereit
+- [ ] 1 EUR bezahlt (Transaktionscode, Endziffern)
+- [ ] Abbruch vor der Karte: abgebrochen
+- [ ] NFC aus: nfcAus
+- [ ] Host-Prozess während der Zahlung beenden (Einstellungen → App beenden): SumUp-Fenster schließt mit, nach dem
+      Neustart kein Ergebnis, die Kasse zeigt „unklar“; bei SumUp `PENDING`, nach 5–6 min `FAILED`
+- [ ] Karte nicht vorhalten, bis die Wartezeit des SDK abläuft (240 s): Ereignis und Einstufung, Token-Abrufe im Log
+- [ ] Mit Zurück schließen, neu öffnen, 1 EUR (dasselbe SDK-Objekt, kein Fehler 108)
+- [ ] Nur `:tap_to_pay_process` beenden, während die App lebt: spätestens nach der Wache (420 s) „unklar“, die Kasse
+      ist danach wieder frei
+- [ ] Abmelden, Stand, 1 EUR (kein Fehler 109)
+- [ ] Karte nach dem ersten Piepen wegziehen: Reihenfolge der Ereignisse im Log
+- [ ] Leserzahlung (Solo Lite) im selben Bau
+- [ ] Rückbuchungen der Testzahlungen (Liste)
+
 ## Android 8 (Emulator API 26)
 
 - [ ] App startet
@@ -73,3 +108,14 @@ Ergebnis des Emulatorlaufs: siehe unten.
 - [x] App startet (Pixel-3a-Emulator, Android 8.0, google_apis arm64), kein Absturz im Protokoll (`FATAL EXCEPTION`: 0).
 - [x] `tapToPayStand` = nichtEingebaut, auch `tapToPayAktivieren` antwortet nichtEingebaut.
 - [x] "Starten" mit Schein-Key angetippt, Prozess lebte danach weiter. Die Ergebniszeile lag unterhalb des sichtbaren Bereichs und wurde nicht gelesen.
+
+### Android 8 (API 26, Emulator, 18.12.2026, Release mit Tap to Pay)
+
+- [x] Release-Bau mit `kreiseckSumupTapToPay=true` (a4d8e23) startet (Pixel-3a-Profil, Android 8.0.0, google_apis
+      arm64), kein Absturz der App.
+- [x] `tapToPayStand` = geraetUngeeignet.
+- Kassieren über Tap to Pay hier nicht geprüft: der Emulator fror zweimal ein (Lücken im Log, danach beendete der
+      Watchdog `system_server`; die App war nicht beteiligt). Der Weg ist in `KassierenTapToPayTest` mit API 26
+      abgedeckt (geraetUngeeignet, nichts an das SDK).
+- Hinweis: das Emulator-Profil braucht Grafikbeschleunigung (`hw.gpu.enabled = yes`), sonst dauert jede Eingabe
+  mehrere Sekunden.
