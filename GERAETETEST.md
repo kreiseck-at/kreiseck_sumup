@@ -91,7 +91,9 @@ Zahlungsstart ab):
 - [x] Mit Zurück schließen, neu öffnen: kein Fehler 108.
 - [x] Vergessen (meldet ab, beendet das SDK), Stand bereit, Kassieren: das SDK startet neu, kein Fehler 109; Zurück →
       abgebrochen.
-- [ ] NFC aus: `svc nfc` ist ab Android 17 von der Shell aus gesperrt; in den Einstellungen umschalten.
+- [x] NFC aus (in den Einstellungen umgeschaltet; `svc nfc` ist ab Android 17 von der Shell aus gesperrt): Stand
+      nfcAus; Kassieren → abgebrochen, Grund nfcAus, ohne SumUp-Fenster. NFC wieder an: Stand bereit. Die App lief
+      dabei im selben Prozess weiter.
 - [ ] Karte erst nach mehr als 70 s vorhalten: bezahlt kommt an, gleicher Prozess.
 
 Live, Entwickleroptionen und USB-Debugging aus (der Inhaber bedient):
