@@ -94,7 +94,9 @@ Zahlungsstart ab):
 - [x] NFC aus (in den Einstellungen umgeschaltet; `svc nfc` ist ab Android 17 von der Shell aus gesperrt): Stand
       nfcAus; Kassieren → abgebrochen, Grund nfcAus, ohne SumUp-Fenster. NFC wieder an: Stand bereit. Die App lief
       dabei im selben Prozess weiter.
-- [ ] Karte erst nach mehr als 70 s vorhalten: bezahlt kommt an, gleicher Prozess.
+- [x] Karte erst nach 80 s vorhalten: bezahlt mit Transaktionscode, bei SumUp `SUCCESSFUL`, kontaktlos. Der App-Prozess
+      blieb während des Wartens wach (Dienst-Prozessstatus, nicht eingefroren) und nach der Zahlung derselbe; der
+      Haltedienst lief danach nicht mehr.
 
 Live, Entwickleroptionen und USB-Debugging aus (der Inhaber bedient):
 
