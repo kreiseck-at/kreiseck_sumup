@@ -55,4 +55,25 @@ if [ -n "$weg" ]; then
   exit 1
 fi
 echo "mit Schalter: Room-Datenbanken behalten ihren leeren Konstruktor"
+
+# Nativer Code des SDK erreicht Klassen und Konstruktoren per Reflexion, das sieht R8 nicht.
+# Seit SDK 1.1.7 schalten dessen Regeln das Schrumpfen nicht mehr ab; im vollen R8-Modus
+# fehlten dann Teile, und der Prozess :tap_to_pay_process stürzte ab. R8 darf vom SDK nichts
+# entfernen. usage.txt: Zeilen ohne Einzug sind Klassen (mit „:“ folgen entfernte Member).
+# Erlaubt sind leere statische Initialisierer (<clinit>) und Hilfsklassen, die R8 selbst
+# erzeugt ($$…Synthetic…).
+sdk_weg=$(awk '
+  /^[^ \t]/ {
+    k = $0
+    sdk = k ~ /^(com\.sumup\.taptopay|com\.zimperium|com\.whitecryption|ca\.amadis)\./ && k !~ /\$\$/
+    if (sdk && k !~ /:$/) print k
+    next
+  }
+  sdk && $0 !~ /<clinit>\(\)$/ { print k }
+' "$nutzung" | sort -u | wc -l | tr -d ' ')
+if [ "$sdk_weg" -gt 0 ]; then
+  echo "FEHLER: R8 hat $sdk_weg Klassen des Tap-to-Pay-SDK beschnitten oder entfernt" >&2
+  exit 1
+fi
+echo "mit Schalter: R8 lässt das Tap-to-Pay-SDK ganz"
 echo OK

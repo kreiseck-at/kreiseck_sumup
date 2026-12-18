@@ -6,3 +6,12 @@
 -keep class * extends androidx.room.RoomDatabase {
     <init>();
 }
+
+# Nativer Code des SDK (Zahlungskern, Schutz gegen Manipulation, sichere PIN-Eingabe) erreicht
+# Klassen und Konstruktoren per Reflexion, das sieht R8 nicht. Seit SDK 1.1.7 schalten dessen
+# Regeln das Schrumpfen nicht mehr ab; im vollen R8-Modus fehlten dann Teile, und der Dienst im
+# Prozess :tap_to_pay_process stürzte beim Start ab. Das SDK bleibt darum ganz.
+-keep class com.sumup.taptopay.** { *; }
+-keep class com.zimperium.** { *; }
+-keep class com.whitecryption.** { *; }
+-keep class ca.amadis.** { *; }
