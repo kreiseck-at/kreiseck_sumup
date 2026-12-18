@@ -106,9 +106,18 @@ Live, Entwickleroptionen und USB-Debugging aus (der Inhaber bedient; Release-Bau
       (`AttestationException$UsbDebuggingEnabled`); Ereignis abgebrochen, Grund sicherheitspruefung, Code 301; bei
       SumUp kein Vorgang. Das SDK merkt sich das Ergebnis in seinem laufenden Prozess: nach dem Ausschalten der
       Entwickleroptionen scheiterte jede weitere Zahlung gleich, bis der SDK-Prozess neu startete (App neu gestartet).
+- [x] Nach 301 das SDK beenden und neu starten (ohne App-Neustart), Entwickleroptionen aus: SumUp zeigt „Couldn't start
+      Tap to Pay … try later“ (`KeyBinding`, bei uns Code 0, unklar), kein Vorgang bei SumUp. Ein App-Neustart hilft
+      nicht, Vergessen schon. Am Kabel (Entwickleroptionen an) wiederholt: jedes Beenden nach einer 301 wechselt
+      zwischen 301 und `KeyBinding`, unabhängig von der Pause dazwischen. Das Paket beendet das SDK nach 301 deshalb
+      nicht selbst.
+- [ ] Nach `KeyBinding` noch einmal Kassieren: das Paket startet das SDK neu, das Karten-Fenster kommt
+- [ ] Zweimal hintereinander abmelden und kassieren, ohne 301 davor: jedes Mal das Karten-Fenster
 - [x] Stand: bereit
 - [x] 1 EUR bezahlt, bei SumUp `SUCCESSFUL`, kontaktlos
-- [ ] Abbruch vor der Karte: bei SumUp `FAILED`; die Zeile der App ist nicht festgehalten
+- [x] Abbruch vor der Karte: abgebrochen, Grund vorDerKarte; bei SumUp `FAILED`
+- [x] Das SumUp-Fenster nach dem Abbruch aus der App-Übersicht wieder öffnen: SumUp lehnt den schon verwendeten Auftrag
+      ab („Zahlung bereits vorhanden“), kein neuer Vorgang
 - [ ] NFC aus: live nicht umgeschaltet (in der Sandbox geprüft)
 - [ ] Host-Prozess während der Zahlung beenden (Einstellungen → App beenden): SumUp-Fenster schließt mit, nach dem
       Neustart kein Ergebnis, die Kasse zeigt „unklar“; bei SumUp `PENDING`, nach 5–6 min `FAILED`
