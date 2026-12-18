@@ -95,7 +95,11 @@ vergibt. Es kommt nur mit dem Bau-Schalter in die App; ohne Schalter enthält di
 - Die Zahlung läuft im eigenen Prozess `:tap_to_pay_process`. `Application.onCreate` der App läuft dort mit; was nur im
   Hauptprozess laufen soll, prüft den Prozessnamen.
 - Echte Zahlungen nur mit nicht debugbarem Build, ohne USB-Debugging und ohne ADB-Sitzung; sonst
-  `sicherheitspruefung` (SDK-Codes 301 bis 305).
+  `sicherheitspruefung` (SDK-Codes 301 bis 305). Das SDK merkt sich das Ergebnis, bis die App neu startet: dem Händler
+  also sagen „Entwickleroptionen ausschalten und die App schließen und neu öffnen“.
+- Wird das SDK nach einer gescheiterten Sicherheitsprüfung beendet (etwa durch `abmelden()`), kann die nächste Zahlung
+  mit „Couldn't start Tap to Pay“ scheitern (`SumupUnklar`, Code 0). Beim nächsten
+  Kassieren startet das Paket das SDK dann selbst neu; ein App-Neustart allein hilft dagegen nicht.
 - Endet der Prozess der App während einer Zahlung, beendet sich der SDK-Prozess mit. Die Zahlung ist dann unklar;
   bei SumUp steht sie zuerst auf `PENDING`. Endet nur die Flutter-Engine, liefert `spaetesErgebnis` das Ergebnis nach.
 - Meldet das SDK nach 7 Minuten kein Ende, liefert `kassieren` `SumupUnklar` und die Kasse ist wieder frei; kommt das
@@ -128,6 +132,8 @@ Every attempt needs a new `fremdKennung`; never retry an unclear payment with th
 The SDK adds permissions (camera, NFC, overlay, location), about 30 MB of native libraries per ABI, `largeHeap` and an
 AppCompat application theme, and runs the payment in the process `:tap_to_pay_process`, where the app's
 `Application.onCreate` runs as well. Live payments need a non-debuggable build without USB debugging or an ADB session.
+Otherwise they fail with `sicherheitspruefung` (developer options count as well). The SDK remembers that result until the
+app restarts: turn developer options off, then close and reopen the app.
 
 ## Lizenz / License
 

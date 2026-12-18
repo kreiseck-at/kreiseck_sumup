@@ -14,9 +14,17 @@ internal class FalschesTapToPayTor : TapToPayTor {
   var initHaengt = false
   var zahlung: (Long, String, String) -> Flow<TtpEreignis> = { _, _, _ -> emptyFlow() }
 
+  /** So oft meldet init nach einem beenden noch „schon gestartet“ (107): das echte SDK fährt verzögert herunter. */
+  var nachBeendenNochGestartet = 0
+  private var nochGestartet = 0
+
   override suspend fun init(token: () -> String): Result<Unit> {
     aufrufe += "init"
     if (initHaengt) suspendCoroutine<Unit> { }
+    if (nochGestartet > 0) {
+      nochGestartet--
+      return Result.failure(TtpFehler(107))
+    }
     initFehler?.let { return Result.failure(it) }
     tokenBeimInit = token()
     return Result.success(Unit)
@@ -29,6 +37,7 @@ internal class FalschesTapToPayTor : TapToPayTor {
 
   override suspend fun beenden(): Result<Unit> {
     aufrufe += "beenden"
+    nochGestartet = nachBeendenNochGestartet
     return Result.success(Unit)
   }
 }

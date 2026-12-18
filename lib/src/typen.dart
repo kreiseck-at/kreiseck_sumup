@@ -24,6 +24,9 @@ enum SumupGrund {
   vorDerKarte,
   abgelehnt,
   nfcAus,
+
+  /// Android-Tap-to-Pay: Entwickleroptionen, USB-Debugging oder debugbarer Bau.
+  /// Nach dem Ausschalten die App schließen und neu öffnen.
   sicherheitspruefung,
 }
 

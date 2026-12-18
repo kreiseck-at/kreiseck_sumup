@@ -6,6 +6,8 @@
 - Neu `TapToPayStand.nfcAus` und `TapToPayStand.sicherheitspruefung`, `SumupGrund.nfcAus` und
   `SumupGrund.sicherheitspruefung`. Ein erschöpfender `switch` über diese Enums braucht die neuen Zweige.
 - `SumupUnklar` trägt `transaktionsCode` und `haendler`, sofern das SDK sie kennt.
+- Android-Tap-to-Pay: Wird das SDK unbrauchbar („Couldn't start Tap to Pay“, Code 0), startet das Paket es vor der
+  nächsten Zahlung neu.
 - Beispiel-App: Feld für den Zugriffstoken.
 
 ## 1.0.1

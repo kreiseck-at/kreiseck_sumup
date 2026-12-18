@@ -25,7 +25,8 @@ enum TapToPayStand {
   nfcAus,
 
   /// Android: das Gerät besteht die Sicherheitsprüfung des SDK nicht
-  /// (Entwickleroptionen, USB-Debugging, debugbarer Bau).
+  /// (Entwickleroptionen, USB-Debugging, debugbarer Bau). Das SDK merkt sich
+  /// das Ergebnis: nach dem Ausschalten die App schließen und neu öffnen.
   sicherheitspruefung,
 }
 

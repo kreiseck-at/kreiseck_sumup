@@ -239,6 +239,111 @@ class KassierenTapToPayTest {
   }
 
   @Test
+  fun `nach der Sicherheitspruefung wird das SDK nicht neu gestartet`() = runBlocking {
+    // Beenden nach 301 macht das SDK unbrauchbar, auch über einen App-Neustart hinweg (Gerätetest 18.12.2026).
+    for (zahlung in listOf(folge(TtpEreignis.Gescheitert(null, 301)), { _, _, _ -> flow { throw TtpFehler(305) } })) {
+      tor.zahlung = zahlung
+      halt.leeren()
+      kassiere()
+      warteBis { halt.stand() == listOf("an", "aus") }
+    }
+    tor.zahlung = folge(TtpEreignis.Fertig(ta1))
+    assertEquals("fertig", kassiere().ttpEreignis)
+    assertEquals(listOf("init", "zahlen", "zahlen", "zahlen"), tor.aufrufe)
+  }
+
+  @Test
+  fun `unbrauchbares SDK wird vor der naechsten Zahlung einmal neu gestartet`() = runBlocking {
+    for (code in listOf(0, 108, 606)) {
+      TtpStart.zuruecksetzen()
+      TtpStart.pause = 1
+      tor.aufrufe.clear()
+      tor.nachBeendenNochGestartet = 1
+      tor.zahlung = folge(TtpEreignis.Gescheitert(null, code))
+      halt.leeren()
+      val erste = kassiere()
+      assertEquals("gescheitert", erste.ttpEreignis)
+      assertEquals(code.toLong(), erste.ttpFehlerCode)
+      warteBis { halt.stand() == listOf("an", "aus") }
+      // Der Hinweis des SDK bleibt stehen: beendet wird erst vor der nächsten Zahlung.
+      assertEquals(listOf("init", "zahlen"), tor.aufrufe)
+
+      // Das SDK meldet kurz nach dem Beenden noch 107; gezahlt wird erst nach einem frischen Start.
+      tor.zahlung = folge(TtpEreignis.Fertig(ta1))
+      assertEquals("fertig", kassiere().ttpEreignis)
+      assertEquals("fertig", kassiere().ttpEreignis)
+      assertEquals(listOf("init", "zahlen", "beenden", "init", "init", "zahlen", "zahlen"), tor.aufrufe)
+    }
+  }
+
+  @Test
+  fun `Ausnahme 108 startet das SDK vor der naechsten Zahlung ebenso neu`() = runBlocking {
+    tor.zahlung = { _, _, _ -> flow { throw TtpFehler(108) } }
+    assertEquals("ausnahme", kassiere().ttpEreignis)
+    warteBis { halt.stand() == listOf("an", "aus") }
+    tor.zahlung = folge(TtpEreignis.Fertig(ta1))
+    assertEquals("fertig", kassiere().ttpEreignis)
+    assertEquals(listOf("init", "zahlen", "beenden", "init", "zahlen"), tor.aufrufe)
+  }
+
+  @Test
+  fun `Vergessen erledigt den vorgemerkten Neustart`() = runBlocking {
+    tor.zahlung = folge(TtpEreignis.Gescheitert(null, 0))
+    val p = plugin(eingebaut = true)
+    assertEquals("gescheitert", withTimeout(5_000) { p.kassieren(auftrag) }.ttpEreignis)
+    warteBis { halt.stand() == listOf("an", "aus") }
+    p.vergessen()
+    tor.zahlung = folge(TtpEreignis.Fertig(ta1))
+    assertEquals("fertig", withTimeout(5_000) { p.kassieren(auftrag.copy(fremdKennung = "K-2")) }.ttpEreignis)
+    assertEquals("fertig", withTimeout(5_000) { p.kassieren(auftrag.copy(fremdKennung = "K-3")) }.ttpEreignis)
+    assertEquals(listOf("init", "zahlen", "beenden", "init", "zahlen", "zahlen"), tor.aufrufe)
+  }
+
+  @Test
+  fun `andere Ausgaenge lassen das SDK gestartet`() = runBlocking {
+    for (zahlung in listOf(
+      folge(TtpEreignis.KarteGesehen, TtpEreignis.Gescheitert(null, 0)),
+      folge(TtpEreignis.Gescheitert(ta1, 1025)),
+      folge(TtpEreignis.Gescheitert(null, 1024)),
+      folge(TtpEreignis.Gescheitert(null, null)),
+      folge(TtpEreignis.Abgebrochen(null)),
+      folge(TtpEreignis.Fertig(ta1)),
+    )) {
+      tor.zahlung = zahlung
+      halt.leeren()
+      kassiere()
+      warteBis { halt.stand() == listOf("an", "aus") }
+    }
+    tor.zahlung = folge(TtpEreignis.Fertig(ta1))
+    kassiere()
+    assertFalse(tor.aufrufe.contains("beenden"))
+    assertTrue(TtpStart.istGestartet)
+  }
+
+  @Test
+  fun `waehrend eine andere Zahlung laeuft wird das SDK nicht neu gestartet`() = runBlocking {
+    TtpZahlung.wache = 200
+    val erste = CompletableDeferred<Unit>()
+    var n = 0
+    tor.zahlung = { _, _, _ ->
+      when (n++) {
+        0 -> flow { erste.await(); emit(TtpEreignis.Fertig(ta1)) }
+        1 -> folge(TtpEreignis.Gescheitert(null, 0))(0, "", "")
+        else -> folge(TtpEreignis.Fertig(ta1))(0, "", "")
+      }
+    }
+    val p = plugin(eingebaut = true)
+    assertEquals("zeitAbgelaufen", withTimeout(5_000) { p.kassieren(auftrag) }.ttpEreignis)
+    assertEquals("gescheitert", withTimeout(5_000) { p.kassieren(auftrag.copy(fremdKennung = "K-2")) }.ttpEreignis)
+    assertEquals("fertig", withTimeout(5_000) { p.kassieren(auftrag.copy(fremdKennung = "K-3")) }.ttpEreignis)
+    assertFalse(tor.aufrufe.contains("beenden"))
+    erste.complete(Unit)
+    warteBis { halt.stand() == listOf("an", "aus") }
+    assertEquals("fertig", withTimeout(5_000) { p.kassieren(auftrag.copy(fremdKennung = "K-4")) }.ttpEreignis)
+    assertEquals(listOf("init", "zahlen", "zahlen", "zahlen", "beenden", "init", "zahlen"), tor.aufrufe)
+  }
+
+  @Test
   fun `Start scheitert mit 302`() {
     tor.initFehler = TtpFehler(302)
     val roh = kassiere()

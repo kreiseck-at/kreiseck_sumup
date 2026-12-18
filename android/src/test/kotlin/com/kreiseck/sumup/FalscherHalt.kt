@@ -13,4 +13,8 @@ internal class FalscherHalt : ProzessHalt {
   }
 
   fun stand(): List<String> = synchronized(ereignisse) { ereignisse.toList() }
+
+  fun leeren() {
+    synchronized(ereignisse) { ereignisse.clear() }
+  }
 }

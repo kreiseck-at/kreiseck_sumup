@@ -6,6 +6,7 @@ import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
@@ -28,6 +29,18 @@ internal object TtpStart {
   @Volatile
   internal var frist = FRIST
 
+  /** Pause zwischen zwei Starts, solange das SDK nach dem Beenden noch „schon gestartet“ meldet. */
+  const val PAUSE = 250L
+
+  /** So lange wird nach dem Beenden auf das Herunterfahren gewartet; danach gilt 107 wie sonst als gestartet. */
+  const val NACH_BEENDEN_WARTEN = 10_000L
+
+  @Volatile
+  internal var pause = PAUSE
+
+  @Volatile
+  internal var nachBeendenWarten = NACH_BEENDEN_WARTEN
+
   private val bereich = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
   // Start und Beenden schließen sich aus. Nur unter `this` getauscht (zuruecksetzen).
@@ -36,6 +49,16 @@ internal object TtpStart {
 
   @Volatile
   private var gestartet = false
+
+  // Vorgemerkt, wenn das SDK unbrauchbar ist ([TtpZahlung.UNBRAUCHBAR]): vor dem nächsten Start beenden.
+  @Volatile
+  private var neustart = false
+
+  // Nach dem eigenen Beenden fährt das SDK erst verzögert herunter und meldet bis dahin „schon gestartet“ (107).
+  // Ein Start, der das hinnähme, hielte ein SDK für gestartet, das gleich darauf aus ist: jede Zahlung scheiterte
+  // dann mit 108 (Gerätetest 18.12.2026).
+  @Volatile
+  private var beendet = false
   private var torSpeicher: TapToPayTor? = null
 
   val istGestartet: Boolean get() = gestartet
@@ -51,8 +74,13 @@ internal object TtpStart {
     }
   }
 
+  /** Das SDK vor der nächsten Zahlung beenden und neu starten. */
+  fun neustartVormerken() {
+    neustart = true
+  }
+
   suspend fun sicherstellen(tor: TapToPayTor, halter: TokenHalter): Result<Unit> {
-    if (gestartet) return Result.success(Unit)
+    if (gestartet && !neustart) return Result.success(Unit)
     val lauf = synchronized(this) {
       laufend?.takeIf { !it.isCompleted } ?: run {
         val m = sperre
@@ -63,33 +91,50 @@ internal object TtpStart {
   }
 
   private suspend fun starte(tor: TapToPayTor, halter: TokenHalter): Result<Unit> {
+    // Läuft noch eine Zahlung, bleibt das SDK stehen; die Vormerkung gilt weiter.
+    if (gestartet && neustart && TtpZahlung.keineLaeuft()) beendeSdk(tor)
     if (gestartet) return Result.success(Unit)
-    val ergebnis = try {
-      tor.init { halter.zugriff() }
-    } catch (fehler: CancellationException) {
-      throw fehler
+    val bis = System.nanoTime() + nachBeendenWarten * 1_000_000
+    while (true) {
+      val ergebnis = try {
+        tor.init { halter.zugriff() }
+      } catch (fehler: CancellationException) {
+        throw fehler
+      } catch (fehler: Exception) {
+        Result.failure(fehler)
+      }
+      val fehler = ergebnis.exceptionOrNull()
+      val schon = (fehler as? TtpFehler)?.code == SCHON_GESTARTET
+      if (schon && beendet && System.nanoTime() < bis) {
+        delay(pause)
+        continue
+      }
+      if (fehler == null || schon) {
+        gestartet = true
+        beendet = false
+        return Result.success(Unit)
+      }
+      return Result.failure(fehler as? TtpFehler ?: TtpFehler(null))
+    }
+  }
+
+  /** Nur unter der Sperre. */
+  private suspend fun beendeSdk(tor: TapToPayTor) {
+    try {
+      tor.beenden()
     } catch (fehler: Exception) {
-      Result.failure(fehler)
+      // Beenden räumt nur auf; der nächste Start versucht es ohnehin neu.
     }
-    val fehler = ergebnis.exceptionOrNull()
-    if (fehler == null || (fehler as? TtpFehler)?.code == SCHON_GESTARTET) {
-      gestartet = true
-      return Result.success(Unit)
-    }
-    return Result.failure(fehler as? TtpFehler ?: TtpFehler(null))
+    gestartet = false
+    neustart = false
+    beendet = true
   }
 
   suspend fun beenden(tor: TapToPayTor) {
     val m = synchronized(this) { sperre }
     withTimeoutOrNull(frist) {
       m.withLock {
-        if (!gestartet) return@withLock
-        try {
-          tor.beenden()
-        } catch (fehler: Exception) {
-          // Beenden räumt nur auf; der nächste Start versucht es ohnehin neu.
-        }
-        gestartet = false
+        if (gestartet) beendeSdk(tor)
       }
     }
   }
@@ -97,9 +142,13 @@ internal object TtpStart {
   @Synchronized
   internal fun zuruecksetzen() {
     gestartet = false
+    neustart = false
+    beendet = false
     torSpeicher = null
     laufend = null
     sperre = Mutex()
     frist = FRIST
+    pause = PAUSE
+    nachBeendenWarten = NACH_BEENDEN_WARTEN
   }
 }

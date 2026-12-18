@@ -180,6 +180,30 @@ class TapToPayStandTest {
   }
 
   @Test
+  fun `nach dem Beenden wartet der Start, bis das SDK wirklich beendet ist`() {
+    TtpStart.pause = 1
+    stand()
+    tor.nachBeendenNochGestartet = 2
+    runBlocking { plugin.vergessen() }
+    assertEquals(true, stand().verfuegbar)
+    assertEquals(listOf("init", "beenden", "init", "init", "init"), tor.aufrufe)
+  }
+
+  @Test
+  fun `meldet das SDK nach dem Beenden zu lange 107, gilt es wie bisher als gestartet`() {
+    TtpStart.pause = 1
+    TtpStart.nachBeendenWarten = 50
+    stand()
+    tor.nachBeendenNochGestartet = Int.MAX_VALUE
+    runBlocking { plugin.vergessen() }
+    assertEquals(true, stand().verfuegbar)
+    assertTrue(tor.aufrufe.count { it == "init" } > 2)
+    val bisher = tor.aufrufe.size
+    stand()
+    assertEquals(bisher, tor.aufrufe.size)
+  }
+
+  @Test
   fun `abmelden beendet das SDK`() {
     stand()
     runBlocking { plugin.abmelden() }
