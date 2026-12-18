@@ -99,22 +99,30 @@ Zahlungsstart ab):
       blieb während des Wartens wach (Dienst-Prozessstatus, nicht eingefroren) und nach der Zahlung derselbe; der
       Haltedienst lief danach nicht mehr.
 
-Live, Entwickleroptionen und USB-Debugging aus (der Inhaber bedient):
+Live, Entwickleroptionen und USB-Debugging aus (der Inhaber bedient; Release-Bau mit Schalter, Token per
+`--dart-define-from-file` vorbelegt, weil ohne Kabel niemand ihn eintippen kann; 18.12.2026, gezahlt mit Apple Pay):
 
-- [ ] Stand: bereit
-- [ ] 1 EUR bezahlt (Transaktionscode, Endziffern)
-- [ ] Abbruch vor der Karte: abgebrochen
-- [ ] NFC aus: nfcAus
+- [x] Entwickleroptionen an (USB-Debugging an oder aus): SumUp zeigt „Couldn't start Tap to Pay“
+      (`AttestationException$UsbDebuggingEnabled`); Ereignis abgebrochen, Grund sicherheitspruefung, Code 301; bei
+      SumUp kein Vorgang. Das SDK merkt sich das Ergebnis in seinem laufenden Prozess: nach dem Ausschalten der
+      Entwickleroptionen scheiterte jede weitere Zahlung gleich, bis der SDK-Prozess neu startete (App neu gestartet).
+- [x] Stand: bereit
+- [x] 1 EUR bezahlt, bei SumUp `SUCCESSFUL`, kontaktlos
+- [ ] Abbruch vor der Karte: bei SumUp `FAILED`; die Zeile der App ist nicht festgehalten
+- [ ] NFC aus: live nicht umgeschaltet (in der Sandbox geprüft)
 - [ ] Host-Prozess während der Zahlung beenden (Einstellungen → App beenden): SumUp-Fenster schließt mit, nach dem
       Neustart kein Ergebnis, die Kasse zeigt „unklar“; bei SumUp `PENDING`, nach 5–6 min `FAILED`
-- [ ] Karte nicht vorhalten, bis die Wartezeit des SDK abläuft (240 s): Ereignis und Einstufung, Token-Abrufe im Log
-- [ ] Mit Zurück schließen, neu öffnen, 1 EUR (dasselbe SDK-Objekt, kein Fehler 108)
+- [x] Karte nicht vorhalten, bis die Wartezeit des SDK abläuft: nach 240 s „Transaction cancelled“, OK; Ereignis
+      gescheitert 1024 (CardReadFailed, TechnoPollingStopped), Einstufung unklar; bei SumUp `FAILED`
+- [x] Mit Zurück schließen, neu öffnen: kein Fehler 108, das SumUp-Fenster öffnet sich im selben SDK-Prozess. Die
+      Zahlung danach brach nach 4 s mit „Interrupted“ ab, vermutlich weil die Zahlseite verlassen wurde; bei SumUp
+      `FAILED`
 - [ ] Nur `:tap_to_pay_process` beenden, während die App lebt: spätestens nach der Wache (420 s) „unklar“, die Kasse
-      ist danach wieder frei
-- [ ] Abmelden, Stand, 1 EUR (kein Fehler 109)
-- [ ] Karte nach dem ersten Piepen wegziehen: Reihenfolge der Ereignisse im Log
+      ist danach wieder frei (ohne Kabel nicht auslösbar)
+- [x] Abmelden, Stand, 1 EUR: bezahlt, kein Fehler 109 (neuer SDK-Prozess)
+- [x] Gleich beim ersten Ton wegziehen: mit Apple Pay trotzdem bezahlt, `SUCCESSFUL`
 - [ ] Leserzahlung (Solo Lite) im selben Bau
-- [ ] Rückbuchungen der Testzahlungen (Liste)
+- [x] Rückbuchungen: alle drei bezahlten Testzahlungen per API zurückgebucht (`REFUNDED`)
 
 ## Android 8 (Emulator API 26)
 
