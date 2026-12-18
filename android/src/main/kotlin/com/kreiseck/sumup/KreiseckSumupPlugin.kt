@@ -24,6 +24,7 @@ class KreiseckSumupPlugin internal constructor(
   private val ttp: TapToPayErzeuger = { TapToPayFabrik.erzeugen(it) },
   private val ttpEingebaut: Boolean = TapToPayFabrik.eingebaut,
   private val halter: TokenHalter = TtpProzess.halter,
+  private val haltFuer: (Context) -> ProzessHalt = { DienstHalt(it) },
 ) : FlutterPlugin, ActivityAware, PluginRegistry.ActivityResultListener, SumupNativ {
 
   constructor() : this(EchtesSdkTor())
@@ -366,6 +367,7 @@ class KreiseckSumupPlugin internal constructor(
         tor,
         auftrag,
         key,
+        halt = kontext?.let(haltFuer) ?: KeinHalt,
         vorher = {
           if (!halter.auffrischen()) {
             leereZahlung(ttpEreignis = "keinToken")

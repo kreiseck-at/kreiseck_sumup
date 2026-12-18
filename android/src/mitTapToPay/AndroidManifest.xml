@@ -13,5 +13,9 @@
         android:name="com.kreiseck.sumup.SumupStart"
         android:value="androidx.startup" />
     </provider>
+    <!-- Hält den App-Prozess wach, solange das SDK in seinem eigenen Prozess kassiert. -->
+    <service
+      android:name="com.kreiseck.sumup.TapToPayHaltDienst"
+      android:exported="false" />
   </application>
 </manifest>

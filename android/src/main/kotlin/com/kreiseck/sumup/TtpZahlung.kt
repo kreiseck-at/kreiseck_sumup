@@ -25,6 +25,10 @@ internal object TtpZahlung {
 
   private val bereich = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
+  // Laufende SDK-Zahlungen; der Prozesshalt gilt, solange eine läuft ([ProzessHalt]).
+  private val haltSperre = Any()
+  private var laufend = 0
+
   /**
    * [vorher] läuft im selben Bereich vor der Zahlung; liefert es ein Ergebnis, zahlt das SDK nicht
    * und dieses Ergebnis ist die Antwort. Wirft es, lief die Zahlung nie: `startFehler`.
@@ -33,6 +37,7 @@ internal object TtpZahlung {
     tor: TapToPayTor,
     auftrag: ZahlAuftrag,
     key: String,
+    halt: ProzessHalt = KeinHalt,
     vorher: suspend () -> ZahlungRoh? = { null },
     nachtrag: (ZahlungRoh) -> Unit = {},
     antwort: (ZahlungRoh) -> Unit,
@@ -49,7 +54,7 @@ internal object TtpZahlung {
         antwort(frueh)
         return@launch
       }
-      zahlen(tor, auftrag, key, nachtrag, antwort)
+      zahlen(tor, auftrag, key, halt, nachtrag, antwort)
     }
   }
 
@@ -57,6 +62,7 @@ internal object TtpZahlung {
     tor: TapToPayTor,
     auftrag: ZahlAuftrag,
     key: String,
+    halt: ProzessHalt,
     nachtrag: (ZahlungRoh) -> Unit,
     antwort: (ZahlungRoh) -> Unit,
   ) {
@@ -71,6 +77,7 @@ internal object TtpZahlung {
       if (!endeGesehen.compareAndSet(false, true)) return
       if (beantwortet.compareAndSet(false, true)) antwort(roh) else nachtrag(roh)
     }
+    synchronized(haltSperre) { if (laufend++ == 0) halt.an() }
     val waechter = bereich.launch {
       delay(wache)
       melde(ttpRoh("zeitAbgelaufen", null, karte.get()))
@@ -94,11 +101,13 @@ internal object TtpZahlung {
       melde(ttpRoh("ausnahme", null, karte.get(), code = (fehler as? TtpFehler)?.code))
     } finally {
       waechter.cancel()
+      synchronized(haltSperre) { if (--laufend == 0) halt.aus() }
     }
   }
 
   internal fun zuruecksetzen() {
     wache = WACHE
+    synchronized(haltSperre) { laufend = 0 }
   }
 }
 
