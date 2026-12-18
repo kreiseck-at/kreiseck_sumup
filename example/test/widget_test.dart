@@ -94,4 +94,43 @@ void main() {
     expect(sumup.quellen.last, isNull);
     expect(find.textContaining('Token gelöscht'), findsOneWidget);
   });
+
+  testWidgets('ein vorbelegter Zugriffstoken steht nach dem Start im Feld und wird gesetzt', (tester) async {
+    _hoch(tester);
+    SharedPreferences.setMockInitialValues({});
+    final sumup = _FalschesSumup();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Startseite(sumup: sumup, zugriffVorgabe: 'tok-vorgabe'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text('Token setzen'));
+    await tester.tap(find.text('Token setzen'));
+    await tester.pumpAndSettle();
+    final token = await sumup.quellen.single!();
+    expect(token?.accessToken, 'tok-vorgabe');
+  });
+
+  testWidgets('die Wahl Leser oder Tap to Pay überlebt einen Neustart', (tester) async {
+    _hoch(tester);
+    SharedPreferences.setMockInitialValues({});
+    await tester.pumpWidget(MaterialApp(home: Startseite(sumup: _FalschesSumup())));
+    await tester.pumpAndSettle();
+    SegmentedButton<ZahlWeg> wahl() => tester.widget(find.byType(SegmentedButton<ZahlWeg>));
+    expect(wahl().selected, {ZahlWeg.leser});
+
+    await tester.ensureVisible(find.text('Tap to Pay'));
+    await tester.tap(find.text('Tap to Pay'));
+    await tester.pumpAndSettle();
+    expect(wahl().selected, {ZahlWeg.tapToPay});
+    expect((await SharedPreferences.getInstance()).getString('beispiel.weg'), 'tapToPay');
+
+    // Neustart: neue Seite, derselbe Gerätespeicher.
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(MaterialApp(home: Startseite(sumup: _FalschesSumup())));
+    await tester.pumpAndSettle();
+    expect(wahl().selected, {ZahlWeg.tapToPay});
+  });
 }

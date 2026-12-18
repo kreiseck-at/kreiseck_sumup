@@ -43,10 +43,14 @@ class BeispielApp extends StatelessWidget {
 
 /// Ein Bildschirm, mit dem jede Funktion des Pakets am Gerät geprüft wird.
 class Startseite extends StatefulWidget {
-  const Startseite({super.key, this.sumup});
+  const Startseite({super.key, this.sumup, this.zugriffVorgabe = const String.fromEnvironment('SUMUP_ZUGRIFF')});
 
   /// Für Tests ersetzbar.
   final KreiseckSumup? sumup;
+
+  /// Zugriffstoken, mit dem das Feld startet. Für den Live-Gerätetest per --dart-define vorbelegbar: dort sind die
+  /// Entwickleroptionen aus, niemand kann den Token nach einem Neustart über das Kabel eintippen.
+  final String zugriffVorgabe;
 
   @override
   State<Startseite> createState() => _StartseiteState();
@@ -57,8 +61,8 @@ class _StartseiteState extends State<Startseite> {
   // Für den Gerätetest per --dart-define vorbelegbar, damit der Key nie im Repo steht.
   final _key = TextEditingController(text: const String.fromEnvironment('SUMUP_AFFILIATE_KEY'));
   final _token = TextEditingController();
-  // Zugriffstoken für Tap to Pay auf Android: nur im Speicher, nie gemerkt, nie ausgegeben.
-  final _zugriff = TextEditingController();
+  // Zugriffstoken für Tap to Pay auf Android: nie gemerkt, nie ausgegeben.
+  late final _zugriff = TextEditingController(text: widget.zugriffVorgabe);
   final _betrag = TextEditingController(text: '100');
   final _zeilen = <String>[];
   ZahlWeg _weg = ZahlWeg.leser;
@@ -70,6 +74,7 @@ class _StartseiteState extends State<Startseite> {
   // bleibt nur auf dem Testgerät, damit er nach jedem Neustart nicht neu eingefügt werden muss.
   static const _merkKey = 'beispiel.key';
   static const _merkAuftrag = 'beispiel.letzterAuftrag';
+  static const _merkWeg = 'beispiel.weg';
 
   @override
   void initState() {
@@ -81,9 +86,11 @@ class _StartseiteState extends State<Startseite> {
     final p = await SharedPreferences.getInstance();
     final key = p.getString(_merkKey);
     final auftrag = p.getStringList(_merkAuftrag);
+    final weg = ZahlWeg.values.where((w) => w.name == p.getString(_merkWeg));
     if (!mounted) return;
     setState(() {
       if (_key.text.isEmpty && key != null) _key.text = key;
+      if (weg.isNotEmpty) _weg = weg.first;
       if (auftrag != null && auftrag.length == 3) {
         final cent = int.tryParse(auftrag[0]);
         final weg = ZahlWeg.values.where((w) => w.name == auftrag[2]);
@@ -218,7 +225,10 @@ class _StartseiteState extends State<Startseite> {
                 ButtonSegment(value: ZahlWeg.tapToPay, label: Text('Tap to Pay')),
               ],
               selected: {_weg},
-              onSelectionChanged: (s) => setState(() => _weg = s.first),
+              onSelectionChanged: (s) async {
+                setState(() => _weg = s.first);
+                await (await SharedPreferences.getInstance()).setString(_merkWeg, s.first.name);
+              },
             ),
             const SizedBox(height: 8),
             Wrap(spacing: 8, runSpacing: 8, children: [
