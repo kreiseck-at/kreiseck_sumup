@@ -80,7 +80,8 @@ Zahlungsstart ab):
       Grund vorDerKarte, Code null.
 - [x] 1 EUR in der Sandbox mit Karte, zweimal: bezahlt mit Transaktionscode, bei SumUp `SUCCESSFUL`, kontaktlos.
       Ohne PIN (Betrag unter der Grenze).
-- [ ] PIN-Eingabe im Release-Bau (Sandbox, Betrag über der PIN-Grenze)
+- [ ] PIN-Eingabe im Release-Bau (Sandbox, Betrag über der PIN-Grenze, mit einer Plastikkarte). 60 EUR mit Apple Pay:
+      bezahlt, bei SumUp `SUCCESSFUL`, ohne PIN-Abfrage (Apple Pay prüft am Gerät des Zahlers).
 - [x] Karte nicht vorhalten, bis die Wartezeit des SDK abläuft: nach rund 240 s zeigt das SDK „Transaction cancelled,
       Timeout“; Ereignis gescheitert, Code 1024 (CardReadFailed), Einstufung unklar. Bei SumUp `FAILED`, wie jeder
       Versuch ohne Karte. Fund und Fix af3de33: nach gut einer Minute fror Android den App-Prozess ein (die
