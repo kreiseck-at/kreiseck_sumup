@@ -63,7 +63,8 @@ Gerät: iPhone 16 Pro Max, iOS 27.2.1  Fassung: 1.0.0, Beispiel-App mit Entitlem
 
 ## Android Tap to Pay
 
-Gerät: Galaxy A54 (SM-A546B), Android 17  Fassung: 1.1.0 (a4d8e23, Release-Bau mit `kreiseckSumupTapToPay=true`)
+Gerät: Galaxy A54 (SM-A546B), Android 17  Fassung: 1.1.0 (a4d8e23 bis af3de33, Release-Bau mit
+`kreiseckSumupTapToPay=true`)
 Datum: 18.12.2026
 
 Rauchlauf mit Sandbox-Händler, USB-Debugging an (die Sandbox lässt das zu; live bricht das SDK dann schon beim
@@ -77,7 +78,21 @@ Zahlungsstart ab):
 - [x] Kassieren ohne Starten: Fehler SumupNichtGestartet (der Affiliate Key kommt über Starten).
 - [x] Kassieren über Tap to Pay: das SumUp-Fenster wartet auf die Karte (NFC im Lesemodus); Zurück → abgebrochen,
       Grund vorDerKarte, Code null.
-- [ ] 1 EUR in der Sandbox mit Karte (Zahlungskern, PIN-Eingabe und Netz im Release-Bau)
+- [x] 1 EUR in der Sandbox mit Karte, zweimal: bezahlt mit Transaktionscode, bei SumUp `SUCCESSFUL`, kontaktlos.
+      Ohne PIN (Betrag unter der Grenze).
+- [ ] PIN-Eingabe im Release-Bau (Sandbox, Betrag über der PIN-Grenze)
+- [x] Karte nicht vorhalten, bis die Wartezeit des SDK abläuft: nach rund 240 s zeigt das SDK „Transaction cancelled,
+      Timeout“; Ereignis gescheitert, Code 1024 (CardReadFailed), Einstufung unklar. Bei SumUp `FAILED`, wie jeder
+      Versuch ohne Karte. Fund und Fix af3de33: nach gut einer Minute fror Android den App-Prozess ein (die
+      Kartenseite läuft im Prozess des SDK). Das Ergebnis des SDK beendete dann beide Prozesse („Sync transaction
+      while frozen“), das Ergebnis war verloren und die App startete neu. Ein gestarteter Dienst hält den App-Prozess
+      jetzt bis zum Ende des Zahlungsablaufs; geprüft mit 86 s Wartezeit und Zurück (gleicher Prozess, abgebrochen)
+      und mit dem Ablauf nach 240 s. Das OK auf der Ablaufseite ruft die App nicht mehr auf.
+- [x] Mit Zurück schließen, neu öffnen: kein Fehler 108.
+- [x] Vergessen (meldet ab, beendet das SDK), Stand bereit, Kassieren: das SDK startet neu, kein Fehler 109; Zurück →
+      abgebrochen.
+- [ ] NFC aus: `svc nfc` ist ab Android 17 von der Shell aus gesperrt; in den Einstellungen umschalten.
+- [ ] Karte erst nach mehr als 70 s vorhalten: bezahlt kommt an, gleicher Prozess.
 
 Live, Entwickleroptionen und USB-Debugging aus (der Inhaber bedient):
 
