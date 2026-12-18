@@ -111,8 +111,9 @@ Live, Entwickleroptionen und USB-Debugging aus (der Inhaber bedient; Release-Bau
       nicht, Vergessen schon. Am Kabel (Entwickleroptionen an) wiederholt: jedes Beenden nach einer 301 wechselt
       zwischen 301 und `KeyBinding`, unabhängig von der Pause dazwischen. Das Paket beendet das SDK nach 301 deshalb
       nicht selbst.
-- [ ] Nach `KeyBinding` noch einmal Kassieren: das Paket startet das SDK neu, das Karten-Fenster kommt
-- [ ] Zweimal hintereinander abmelden und kassieren, ohne 301 davor: jedes Mal das Karten-Fenster
+- [x] Nach `KeyBinding` noch einmal Kassieren (19.12.2026): das Paket startet das SDK neu, das Karten-Fenster kommt, die App
+      läuft im selben Prozess weiter. Direkt nach dem Beenden meldet das SDK einmal 107, der zweite Start gelingt.
+- [x] Zweimal hintereinander Vergessen, Stand, Kassieren, ohne 301 davor (19.12.2026): jedes Mal das Karten-Fenster
 - [x] Stand: bereit
 - [x] 1 EUR bezahlt, bei SumUp `SUCCESSFUL`, kontaktlos
 - [x] Abbruch vor der Karte: abgebrochen, Grund vorDerKarte; bei SumUp `FAILED`
