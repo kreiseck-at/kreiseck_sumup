@@ -4,6 +4,32 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 void main() => runApp(const BeispielApp());
 
+/// Zeile für einen Ausgang: Typ, Grund, Code und nur, was das SDK geliefert hat (Tap to Pay auf Android
+/// liefert weder Code noch Betrag); nie Zugangsdaten.
+String ausgangText(SumupAusgang a) {
+  final teile = switch (a) {
+    SumupBezahlt() => [
+        'bezahlt',
+        if (a.code != null) 'Code ${a.code}',
+        if (a.betragCent != null) '${a.betragCent} Cent${a.waehrung == null ? '' : ' ${a.waehrung}'}',
+        'Transaktion ${a.transaktionsCode}',
+      ],
+    SumupAbgelehnt() => [
+        'abgelehnt',
+        if (a.code != null) 'Code ${a.code}',
+        if (a.iosStatus != null) 'iOS-Status ${a.iosStatus}',
+      ],
+    SumupAbgebrochen() => ['abgebrochen', 'Grund ${a.grund.name}', if (a.code != null) 'Code ${a.code}'],
+    SumupUnklar() => [
+        'unklar',
+        if (a.code != null) 'Code ${a.code}',
+        if (a.iosFehler != null) 'iOS-Fehler ${a.iosFehler}',
+        if (a.betragAbweichend) 'Betrag abweichend',
+      ],
+  };
+  return teile.join(', ');
+}
+
 class BeispielApp extends StatelessWidget {
   const BeispielApp({super.key});
 
@@ -89,16 +115,6 @@ class _StartseiteState extends State<Startseite> {
     }
   }
 
-  /// Nur Typ, Grund und Code, nie Zugangsdaten.
-  String _ausgang(SumupAusgang a) => switch (a) {
-        SumupBezahlt() =>
-          'bezahlt, Code ${a.code}, ${a.betragCent} Cent ${a.waehrung}, Transaktion ${a.transaktionsCode}',
-        SumupAbgelehnt() => 'abgelehnt, Code ${a.code}, iOS-Status ${a.iosStatus}',
-        SumupAbgebrochen() => 'abgebrochen, Grund ${a.grund.name}, Code ${a.code}',
-        SumupUnklar() =>
-          'unklar, Code ${a.code}, iOS-Fehler ${a.iosFehler}, Betrag abweichend ${a.betragAbweichend}',
-      };
-
   String _anmeldung(SumupAnmeldung a) =>
       'angemeldet ${a.angemeldet}, Grund ${a.grund?.name}, Code ${a.code}';
 
@@ -119,7 +135,7 @@ class _StartseiteState extends State<Startseite> {
     // Vor dem Kassieren merken: stirbt die App mitten in der Zahlung, kennt der Neustart die Kennung.
     await (await SharedPreferences.getInstance())
         .setStringList(_merkAuftrag, ['${auftrag.betragCent}', auftrag.fremdKennung, auftrag.weg.name]);
-    await _lauf('Kassieren', () async => _ausgang(await _sumup.kassieren(auftrag)));
+    await _lauf('Kassieren', () async => ausgangText(await _sumup.kassieren(auftrag)));
   }
 
   Widget _knopf(String text, Future<void> Function() tu, {Key? key}) =>
@@ -211,7 +227,7 @@ class _StartseiteState extends State<Startseite> {
                     final a = _letzter;
                     if (a == null) return 'noch keine Zahlung';
                     final r = await _sumup.spaetesErgebnis(a);
-                    return r == null ? 'nichts gemerkt' : _ausgang(r);
+                    return r == null ? 'nichts gemerkt' : ausgangText(r);
                   })),
               _knopf('Speicher', () => _lauf('Speicher', () async {
                     final s = await _sumup.speicher();

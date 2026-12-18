@@ -27,6 +27,19 @@ void _hoch(WidgetTester tester) {
 }
 
 void main() {
+  test('Ausgang zeigt nur, was das SDK geliefert hat', () {
+    // Tap to Pay auf Android liefert weder Code noch Betrag noch Währung.
+    expect(ausgangText(const SumupBezahlt(transaktionsCode: 'TX1')), 'bezahlt, Transaktion TX1');
+    expect(
+      ausgangText(const SumupBezahlt(transaktionsCode: 'TX1', code: 1, betragCent: 100, waehrung: 'EUR')),
+      'bezahlt, Code 1, 100 Cent EUR, Transaktion TX1',
+    );
+    expect(ausgangText(const SumupAbgebrochen(grund: SumupGrund.vorDerKarte)), 'abgebrochen, Grund vorDerKarte');
+    expect(ausgangText(const SumupAbgelehnt(code: 2)), 'abgelehnt, Code 2');
+    expect(ausgangText(const SumupUnklar()), 'unklar');
+    expect(ausgangText(const SumupUnklar(code: 7, betragAbweichend: true)), 'unklar, Code 7, Betrag abweichend');
+  });
+
   testWidgets('Beispiel-App zeigt die Knöpfe', (tester) async {
     _hoch(tester);
     SharedPreferences.setMockInitialValues({});
