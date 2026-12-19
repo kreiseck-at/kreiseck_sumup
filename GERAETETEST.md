@@ -34,7 +34,11 @@ Gerät: iPhone 16 Pro Max, iOS 27.2.1, Leser Solo Lite  Fassung: 1.0.0 (7b985b7,
 
 - [x] Starten: gestartet
 - [x] Anmelden mit Fenster: angemeldet
-- [ ] Anmelden mit Token (Sandbox)
+- [x] Anmelden mit Token (Sandbox, API-Schlüssel, 19.12.2026, Fassung 1.1.0): angemeldet ohne SumUp-Fenster, auch nach
+      einem App-Neustart; danach 1 EUR mit dem Solo Lite bezahlt, bei SumUp `SUCCESSFUL`. Offen: dasselbe mit einem
+      OAuth-Token.
+- [x] Karte nicht vorhalten (19.12.2026, Fassung 1.1.0): SumUp bricht ab („This card has not been charged“), abgelehnt,
+      iOS-Status FAILED, bei SumUp `FAILED`
 - [x] 1 EUR bezahlt
 - [x] Abbruch am Leser: abgebrochen
 - [ ] Ablehnung
@@ -47,7 +51,7 @@ Gerät: iPhone 16 Pro Max, iOS 27.2.1, Leser Solo Lite  Fassung: 1.0.0 (7b985b7,
 - [x] Leser einrichten (Solo Lite gekoppelt)
 - [x] Vergessen: erledigt, danach Händler: keiner
 - [x] Anmelden vor Starten (nach Neustart): Fehler SumupNichtGestartet, kein Absturz
-- Offen: Anmelden mit Token (braucht Server, Plan 3), Ablehnung (braucht ablehnende Karte)
+- Offen: Ablehnung (braucht ablehnende Karte)
 
 ## iPhone Tap to Pay
 
