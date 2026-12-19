@@ -125,8 +125,9 @@ Live, Entwickleroptionen und USB-Debugging aus (der Inhaber bedient; Release-Bau
 - [x] Das SumUp-Fenster nach dem Abbruch aus der App-Übersicht wieder öffnen: SumUp lehnt den schon verwendeten Auftrag
       ab („Zahlung bereits vorhanden“), kein neuer Vorgang
 - [ ] NFC aus: live nicht umgeschaltet (in der Sandbox geprüft)
-- [ ] Host-Prozess während der Zahlung beenden (Einstellungen → App beenden): SumUp-Fenster schließt mit, nach dem
-      Neustart kein Ergebnis, die Kasse zeigt „unklar“; bei SumUp `PENDING`, nach 5–6 min `FAILED`
+- [x] Host-Prozess während der Zahlung beenden (in der Sandbox per `am force-stop`, vor der Karte, 19.12.2026):
+      SumUp-Fenster schließt mit, beide Prozesse weg, nach dem Neustart kein spätes Ergebnis; bei SumUp `PENDING`, nach
+      rund 6 min `FAILED`
 - [x] Karte nicht vorhalten, bis die Wartezeit des SDK abläuft: nach 240 s „Transaction cancelled“, OK; Ereignis
       gescheitert 1024 (CardReadFailed, TechnoPollingStopped), Einstufung unklar; bei SumUp `FAILED`
 - [x] Mit Zurück schließen, neu öffnen: kein Fehler 108, das SumUp-Fenster öffnet sich im selben SDK-Prozess. Die
@@ -136,7 +137,8 @@ Live, Entwickleroptionen und USB-Debugging aus (der Inhaber bedient; Release-Bau
       ist danach wieder frei (ohne Kabel nicht auslösbar)
 - [x] Abmelden, Stand, 1 EUR: bezahlt, kein Fehler 109 (neuer SDK-Prozess)
 - [x] Gleich beim ersten Ton wegziehen: mit Apple Pay trotzdem bezahlt, `SUCCESSFUL`
-- [ ] Leserzahlung (Solo Lite) im selben Bau
+- [x] Leserzahlung (Solo Lite) im selben Bau (live, 1 EUR kontaktlos, 19.12.2026): bezahlt, bei SumUp `SUCCESSFUL`,
+      zurückgebucht. Vor der Zahlung hat das SumUp-Fenster die Firmware des Lesers aktualisiert.
 - [x] Rückbuchungen: alle drei bezahlten Testzahlungen per API zurückgebucht (`REFUNDED`)
 
 ## Android 8 (Emulator API 26)
