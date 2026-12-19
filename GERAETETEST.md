@@ -57,8 +57,12 @@ Gerät: iPhone 16 Pro Max, iOS 27.2.1  Fassung: 1.0.0, Beispiel-App mit Entitlem
 - [x] Mit Entitlement: Kassieren öffnet sofort das Tap-to-Pay-Fenster (Apples Bedingungen waren für die Apple-ID schon
       bestätigt, darum keine Einführung)
 - [x] Stand prüfen: bereit
-- [ ] Aktivieren (Dauer notieren) – auf diesem iPhone nicht nötig gewesen; auf einem frischen iPhone nachholen
-- [ ] 1 EUR bezahlt (Apple Watch oder Karte)
+- [x] Aktivieren (19.12.2026, Fassung 1.1.0, Sandbox-Händler): vorher Stand aktivierungNoetig, Kassieren abgebrochen mit
+      Grund tapToPayAktivierung, Code 101; nach der Einrichtung im SumUp-Fenster Stand bereit, Dauer 28 s. Die
+      Aktivierung gilt je Händler und übersteht einen App-Neustart.
+- [x] 1 EUR bezahlt (19.12.2026, Fassung 1.1.0, Sandbox): bei SumUp `SUCCESSFUL`, kontaktlos
+- [x] Im Kartenfenster abbrechen (19.12.2026): abgelehnt, iOS-Status FAILED, bei SumUp `FAILED`, nichts belastet. Die App
+      war währenddessen kurz im Hintergrund, das Kartenfenster blieb offen.
 - [x] Ohne Karte abgebrochen/abgelaufen: abgelehnt, iOS-Status FAILED (zweimal)
 - [ ] Codes 103 und 104 nachprüfen (geraetUngeeignet) – nur mit passendem Gerät
 

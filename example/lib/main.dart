@@ -60,7 +60,8 @@ class _StartseiteState extends State<Startseite> {
   late final KreiseckSumup _sumup = widget.sumup ?? KreiseckSumup();
   // Für den Gerätetest per --dart-define vorbelegbar, damit der Key nie im Repo steht.
   final _key = TextEditingController(text: const String.fromEnvironment('SUMUP_AFFILIATE_KEY'));
-  final _token = TextEditingController();
+  // Anmeldung ohne Fenster: am iPhone lässt sich nichts über das Kabel eintippen, darum dieselbe Vorgabe.
+  late final _token = TextEditingController(text: widget.zugriffVorgabe);
   // Zugriffstoken für Tap to Pay auf Android: nie gemerkt, nie ausgegeben.
   late final _zugriff = TextEditingController(text: widget.zugriffVorgabe);
   final _betrag = TextEditingController(text: '100');

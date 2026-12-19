@@ -113,6 +113,17 @@ void main() {
     expect(token?.accessToken, 'tok-vorgabe');
   });
 
+  testWidgets('der vorbelegte Zugriffstoken steht auch im Feld für die Anmeldung', (tester) async {
+    _hoch(tester);
+    SharedPreferences.setMockInitialValues({});
+    await tester.pumpWidget(MaterialApp(home: Startseite(sumup: _FalschesSumup(), zugriffVorgabe: 'tok-vorgabe')));
+    await tester.pumpAndSettle();
+
+    final feld = tester.widget<TextField>(find.widgetWithText(TextField, 'Token'));
+    expect(feld.controller?.text, 'tok-vorgabe');
+    expect(feld.obscureText, isTrue);
+  });
+
   testWidgets('die Wahl Leser oder Tap to Pay überlebt einen Neustart', (tester) async {
     _hoch(tester);
     SharedPreferences.setMockInitialValues({});
