@@ -23,6 +23,11 @@ enum SumupGrund {
   laeuftSchon,
   vorDerKarte,
   abgelehnt,
+  nfcAus,
+
+  /// Android-Tap-to-Pay: Entwickleroptionen, USB-Debugging oder debugbarer Bau.
+  /// Nach dem Ausschalten die App schließen und neu öffnen.
+  sicherheitspruefung,
 }
 
 /// Ausgang einer Kartenzahlung. Im Zweifel [SumupUnklar], nie "nichts abgebucht".
@@ -33,7 +38,8 @@ sealed class SumupAusgang {
   int? get code;
 }
 
-/// Bezahlt: Transaktionscode da, Kennung, Betrag und Währung passen.
+/// Bezahlt: Transaktionscode da; Kennung, Betrag und Währung passen, soweit das SDK sie meldet.
+/// Tap to Pay auf Android meldet keines davon: [betragCent], [waehrung] und [fremdKennung] sind dort `null`.
 final class SumupBezahlt extends SumupAusgang {
   const SumupBezahlt({
     required this.transaktionsCode,
@@ -75,10 +81,20 @@ final class SumupAbgebrochen extends SumupAusgang {
 
 /// Ob bezahlt wurde, ist nicht sicher. Die App muss nachfragen.
 final class SumupUnklar extends SumupAusgang {
-  const SumupUnklar({this.code, this.iosFehler, this.betragAbweichend = false});
+  const SumupUnklar({
+    this.code,
+    this.iosFehler,
+    this.betragAbweichend = false,
+    this.transaktionsCode,
+    this.haendler,
+  });
   @override
   final int? code;
   final String? iosFehler;
+
+  /// Transaktionscode, falls das SDK einen meldete (zum Nachfragen bei SumUp).
+  final String? transaktionsCode;
+  final String? haendler;
 
   /// Erfolg gemeldet, aber Betrag oder Währung weichen vom Auftrag ab.
   final bool betragAbweichend;
@@ -96,7 +112,24 @@ class SumupAuftrag {
 
   final int betragCent;
   final String fremdKennung;
+  /// Tap to Pay auf Android nimmt keine Währung an und kassiert in der Währung des Händlerkontos.
   final String waehrung;
   final String? titel;
   final ZahlWeg weg;
 }
+
+/// Zugriffstoken für Tap to Pay auf Android. Lebt nur im Speicher; [toString] zeigt ihn nie.
+class SumupToken {
+  const SumupToken({required this.accessToken, this.gueltigBis});
+
+  final String accessToken;
+
+  /// Ablauf des Tokens; ohne Angabe gilt er fünf Minuten ab Abholung.
+  final DateTime? gueltigBis;
+
+  @override
+  String toString() => 'SumupToken(gueltigBis: $gueltigBis)';
+}
+
+/// Liefert einen frischen Token oder `null`. Wird oft gerufen, auch mitten in einer Zahlung.
+typedef SumupTokenQuelle = Future<SumupToken?> Function();

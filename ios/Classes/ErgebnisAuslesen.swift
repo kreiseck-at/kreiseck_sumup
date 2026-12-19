@@ -30,7 +30,8 @@ enum ErgebnisAuslesen {
       ohneErgebnis: ohneErgebnis,
       keinFenster: false,
       laeuftSchon: false,
-      transaktion: transaktion(code: code, info: info))
+      transaktion: transaktion(code: code, info: info),
+      ttpKarteGesehen: false)
   }
 
   /// Nur Text und Zahlen gehen hinaus, nie Verschachteltes.

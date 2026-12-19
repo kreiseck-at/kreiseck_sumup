@@ -46,6 +46,31 @@ const _ttpGruende = <int, SumupGrund>{
   104: SumupGrund.osZuAlt,
 };
 
+/// Android-Tap-to-Pay: Codes, die vor der Karte sicher heißen "nichts abgebucht".
+const _androidTtpVorKarte = <int, SumupGrund>{
+  102: SumupGrund.einrichtung,
+  103: SumupGrund.einrichtung,
+  105: SumupGrund.nichtAngemeldet,
+  106: SumupGrund.einrichtung,
+  108: SumupGrund.einrichtung,
+  109: SumupGrund.einrichtung,
+  110: SumupGrund.einrichtung,
+  202: SumupGrund.nichtAngemeldet,
+  301: SumupGrund.sicherheitspruefung,
+  302: SumupGrund.sicherheitspruefung,
+  303: SumupGrund.sicherheitspruefung,
+  304: SumupGrund.sicherheitspruefung,
+  305: SumupGrund.sicherheitspruefung,
+  1001: SumupGrund.auftragUngueltig,
+  1010: SumupGrund.auftragUngueltig,
+  1101: SumupGrund.einrichtung,
+  1102: SumupGrund.einrichtung,
+  1103: SumupGrund.einrichtung,
+};
+
+/// Android-Tap-to-Pay: die Karte wurde abgelehnt (DeclinedOutcome).
+const _androidTtpAbgelehnt = 1025;
+
 /// Stuft die rohe SDK-Antwort ein. Nur bei einem Code aus den Tabellen gilt
 /// "nichts abgebucht"; alles andere Unklare bleibt [SumupUnklar].
 SumupAusgang einstufen(
@@ -69,6 +94,8 @@ SumupAusgang einstufen(
   final rohCode = roh.transaktionsCode;
   // Leer oder nur Leerzeichen gilt als fehlend.
   final tc = (rohCode == null || rohCode.trim().isEmpty) ? null : rohCode;
+
+  if (istAndroid && auftrag.weg == ZahlWeg.tapToPay) return _androidTapToPay(roh, tc);
 
   if (roh.erfolg == true) {
     if (tc == null) return unklar();
@@ -119,6 +146,44 @@ SumupAusgang einstufen(
   // abgebucht. Ein Rückruf ganz ohne Ergebnis und ohne Fehler ist offen.
   if (roh.erfolg != false) return unklar();
   return SumupAbgebrochen(grund: SumupGrund.vorDerKarte, code: code);
+}
+
+/// Android-Tap-to-Pay nach Ereignis. Das SDK meldet weder Betrag noch Währung
+/// noch Kennung zurück, darum gibt es keine Abweichungsprüfung.
+SumupAusgang _androidTapToPay(ZahlungRoh roh, String? tc) {
+  final c = roh.ttpFehlerCode;
+  SumupUnklar unklar() => SumupUnklar(code: c, transaktionsCode: tc, haendler: roh.haendler);
+  switch (roh.ttpEreignis) {
+    case 'fertig' || 'geschlossen':
+      if (roh.erfolg != true || tc == null) return unklar();
+      return SumupBezahlt(
+        transaktionsCode: tc,
+        haendler: roh.haendler,
+        transaktion: _bereinigt(roh.transaktion),
+      );
+    case 'gescheitert' || 'ausnahme':
+      if (c == _androidTtpAbgelehnt) return SumupAbgelehnt(code: c);
+      final g = (roh.ttpKarteGesehen || c == null) ? null : _androidTtpVorKarte[c];
+      if (g != null) return SumupAbgebrochen(grund: g, code: c);
+      return unklar();
+    case 'startFehler':
+      // Das SDK kam nie bis zur Zahlung: nichts abgebucht.
+      final g = c == null ? null : _androidTtpVorKarte[c];
+      return SumupAbgebrochen(grund: g ?? SumupGrund.einrichtung, code: c);
+    case 'abgebrochen':
+      if (roh.ttpKarteGesehen) return unklar();
+      return SumupAbgebrochen(grund: SumupGrund.vorDerKarte, code: c);
+    case 'nichtEingebaut':
+      return const SumupAbgebrochen(grund: SumupGrund.einrichtung);
+    case 'geraetUngeeignet':
+      return const SumupAbgebrochen(grund: SumupGrund.geraetUngeeignet);
+    case 'nfcAus':
+      return const SumupAbgebrochen(grund: SumupGrund.nfcAus);
+    case 'keinToken':
+      return const SumupAbgebrochen(grund: SumupGrund.nichtAngemeldet);
+    default:
+      return unklar();
+  }
 }
 
 Map<String, Object> _bereinigt(Map<String?, Object?> quelle) {

@@ -21,6 +21,9 @@ import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 private object NativPigeonUtils {
 
+  fun createConnectionError(channelName: String): FlutterError {
+    return FlutterError("channel-error",  "Unable to establish connection on channel: '$channelName'.", "")  }
+
   fun wrapResult(result: Any?): List<Any?> {
     return listOf(result)
   }
@@ -279,7 +282,10 @@ data class ZahlungRoh (
   val ohneErgebnis: Boolean,
   val keinFenster: Boolean,
   val laeuftSchon: Boolean,
-  val transaktion: Map<String?, Any?>
+  val transaktion: Map<String?, Any?>,
+  val ttpEreignis: String? = null,
+  val ttpKarteGesehen: Boolean,
+  val ttpFehlerCode: Long? = null
 )
  {
   companion object {
@@ -298,7 +304,10 @@ data class ZahlungRoh (
       val keinFenster = pigeonVar_list[11] as Boolean
       val laeuftSchon = pigeonVar_list[12] as Boolean
       val transaktion = pigeonVar_list[13] as Map<String?, Any?>
-      return ZahlungRoh(erfolg, transaktionsCode, betragCent, waehrung, haendler, fremdKennung, androidCode, iosFehler, iosFehlerCode, iosStatus, ohneErgebnis, keinFenster, laeuftSchon, transaktion)
+      val ttpEreignis = pigeonVar_list[14] as String?
+      val ttpKarteGesehen = pigeonVar_list[15] as Boolean
+      val ttpFehlerCode = pigeonVar_list[16] as Long?
+      return ZahlungRoh(erfolg, transaktionsCode, betragCent, waehrung, haendler, fremdKennung, androidCode, iosFehler, iosFehlerCode, iosStatus, ohneErgebnis, keinFenster, laeuftSchon, transaktion, ttpEreignis, ttpKarteGesehen, ttpFehlerCode)
     }
   }
   fun toList(): List<Any?> {
@@ -317,6 +326,9 @@ data class ZahlungRoh (
       keinFenster,
       laeuftSchon,
       transaktion,
+      ttpEreignis,
+      ttpKarteGesehen,
+      ttpFehlerCode,
     )
   }
   override fun equals(other: Any?): Boolean {
@@ -327,7 +339,7 @@ data class ZahlungRoh (
       return true
     }
     val other = other as ZahlungRoh
-    return NativPigeonUtils.deepEquals(this.erfolg, other.erfolg) && NativPigeonUtils.deepEquals(this.transaktionsCode, other.transaktionsCode) && NativPigeonUtils.deepEquals(this.betragCent, other.betragCent) && NativPigeonUtils.deepEquals(this.waehrung, other.waehrung) && NativPigeonUtils.deepEquals(this.haendler, other.haendler) && NativPigeonUtils.deepEquals(this.fremdKennung, other.fremdKennung) && NativPigeonUtils.deepEquals(this.androidCode, other.androidCode) && NativPigeonUtils.deepEquals(this.iosFehler, other.iosFehler) && NativPigeonUtils.deepEquals(this.iosFehlerCode, other.iosFehlerCode) && NativPigeonUtils.deepEquals(this.iosStatus, other.iosStatus) && NativPigeonUtils.deepEquals(this.ohneErgebnis, other.ohneErgebnis) && NativPigeonUtils.deepEquals(this.keinFenster, other.keinFenster) && NativPigeonUtils.deepEquals(this.laeuftSchon, other.laeuftSchon) && NativPigeonUtils.deepEquals(this.transaktion, other.transaktion)
+    return NativPigeonUtils.deepEquals(this.erfolg, other.erfolg) && NativPigeonUtils.deepEquals(this.transaktionsCode, other.transaktionsCode) && NativPigeonUtils.deepEquals(this.betragCent, other.betragCent) && NativPigeonUtils.deepEquals(this.waehrung, other.waehrung) && NativPigeonUtils.deepEquals(this.haendler, other.haendler) && NativPigeonUtils.deepEquals(this.fremdKennung, other.fremdKennung) && NativPigeonUtils.deepEquals(this.androidCode, other.androidCode) && NativPigeonUtils.deepEquals(this.iosFehler, other.iosFehler) && NativPigeonUtils.deepEquals(this.iosFehlerCode, other.iosFehlerCode) && NativPigeonUtils.deepEquals(this.iosStatus, other.iosStatus) && NativPigeonUtils.deepEquals(this.ohneErgebnis, other.ohneErgebnis) && NativPigeonUtils.deepEquals(this.keinFenster, other.keinFenster) && NativPigeonUtils.deepEquals(this.laeuftSchon, other.laeuftSchon) && NativPigeonUtils.deepEquals(this.transaktion, other.transaktion) && NativPigeonUtils.deepEquals(this.ttpEreignis, other.ttpEreignis) && NativPigeonUtils.deepEquals(this.ttpKarteGesehen, other.ttpKarteGesehen) && NativPigeonUtils.deepEquals(this.ttpFehlerCode, other.ttpFehlerCode)
   }
 
   override fun hashCode(): Int {
@@ -346,10 +358,13 @@ data class ZahlungRoh (
     result = 31 * result + NativPigeonUtils.deepHash(this.keinFenster)
     result = 31 * result + NativPigeonUtils.deepHash(this.laeuftSchon)
     result = 31 * result + NativPigeonUtils.deepHash(this.transaktion)
+    result = 31 * result + NativPigeonUtils.deepHash(this.ttpEreignis)
+    result = 31 * result + NativPigeonUtils.deepHash(this.ttpKarteGesehen)
+    result = 31 * result + NativPigeonUtils.deepHash(this.ttpFehlerCode)
     return result
   }
   override fun toString(): String {
-    return "ZahlungRoh(erfolg=$erfolg, transaktionsCode=$transaktionsCode, betragCent=$betragCent, waehrung=$waehrung, haendler=$haendler, fremdKennung=$fremdKennung, androidCode=$androidCode, iosFehler=$iosFehler, iosFehlerCode=$iosFehlerCode, iosStatus=$iosStatus, ohneErgebnis=$ohneErgebnis, keinFenster=$keinFenster, laeuftSchon=$laeuftSchon, transaktion=$transaktion)"
+    return "ZahlungRoh(erfolg=$erfolg, transaktionsCode=$transaktionsCode, betragCent=$betragCent, waehrung=$waehrung, haendler=$haendler, fremdKennung=$fremdKennung, androidCode=$androidCode, iosFehler=$iosFehler, iosFehlerCode=$iosFehlerCode, iosStatus=$iosStatus, ohneErgebnis=$ohneErgebnis, keinFenster=$keinFenster, laeuftSchon=$laeuftSchon, transaktion=$transaktion, ttpEreignis=$ttpEreignis, ttpKarteGesehen=$ttpKarteGesehen, ttpFehlerCode=$ttpFehlerCode)"
   }
 }
 
@@ -498,7 +513,9 @@ data class TapToPayRoh (
   val verfuegbar: Boolean? = null,
   val aktiviert: Boolean? = null,
   val iosFehler: String? = null,
-  val iosFehlerCode: Long? = null
+  val iosFehlerCode: Long? = null,
+  val androidGrund: String? = null,
+  val androidCode: Long? = null
 )
  {
   companion object {
@@ -508,7 +525,9 @@ data class TapToPayRoh (
       val aktiviert = pigeonVar_list[2] as Boolean?
       val iosFehler = pigeonVar_list[3] as String?
       val iosFehlerCode = pigeonVar_list[4] as Long?
-      return TapToPayRoh(eingebaut, verfuegbar, aktiviert, iosFehler, iosFehlerCode)
+      val androidGrund = pigeonVar_list[5] as String?
+      val androidCode = pigeonVar_list[6] as Long?
+      return TapToPayRoh(eingebaut, verfuegbar, aktiviert, iosFehler, iosFehlerCode, androidGrund, androidCode)
     }
   }
   fun toList(): List<Any?> {
@@ -518,6 +537,8 @@ data class TapToPayRoh (
       aktiviert,
       iosFehler,
       iosFehlerCode,
+      androidGrund,
+      androidCode,
     )
   }
   override fun equals(other: Any?): Boolean {
@@ -528,7 +549,7 @@ data class TapToPayRoh (
       return true
     }
     val other = other as TapToPayRoh
-    return NativPigeonUtils.deepEquals(this.eingebaut, other.eingebaut) && NativPigeonUtils.deepEquals(this.verfuegbar, other.verfuegbar) && NativPigeonUtils.deepEquals(this.aktiviert, other.aktiviert) && NativPigeonUtils.deepEquals(this.iosFehler, other.iosFehler) && NativPigeonUtils.deepEquals(this.iosFehlerCode, other.iosFehlerCode)
+    return NativPigeonUtils.deepEquals(this.eingebaut, other.eingebaut) && NativPigeonUtils.deepEquals(this.verfuegbar, other.verfuegbar) && NativPigeonUtils.deepEquals(this.aktiviert, other.aktiviert) && NativPigeonUtils.deepEquals(this.iosFehler, other.iosFehler) && NativPigeonUtils.deepEquals(this.iosFehlerCode, other.iosFehlerCode) && NativPigeonUtils.deepEquals(this.androidGrund, other.androidGrund) && NativPigeonUtils.deepEquals(this.androidCode, other.androidCode)
   }
 
   override fun hashCode(): Int {
@@ -538,10 +559,53 @@ data class TapToPayRoh (
     result = 31 * result + NativPigeonUtils.deepHash(this.aktiviert)
     result = 31 * result + NativPigeonUtils.deepHash(this.iosFehler)
     result = 31 * result + NativPigeonUtils.deepHash(this.iosFehlerCode)
+    result = 31 * result + NativPigeonUtils.deepHash(this.androidGrund)
+    result = 31 * result + NativPigeonUtils.deepHash(this.androidCode)
     return result
   }
   override fun toString(): String {
-    return "TapToPayRoh(eingebaut=$eingebaut, verfuegbar=$verfuegbar, aktiviert=$aktiviert, iosFehler=$iosFehler, iosFehlerCode=$iosFehlerCode)"
+    return "TapToPayRoh(eingebaut=$eingebaut, verfuegbar=$verfuegbar, aktiviert=$aktiviert, iosFehler=$iosFehler, iosFehlerCode=$iosFehlerCode, androidGrund=$androidGrund, androidCode=$androidCode)"
+  }
+}
+
+/** Generated class from Pigeon that represents data sent in messages. */
+data class TokenRoh (
+  val token: String,
+  val gueltigBisMs: Long? = null
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): TokenRoh {
+      val token = pigeonVar_list[0] as String
+      val gueltigBisMs = pigeonVar_list[1] as Long?
+      return TokenRoh(token, gueltigBisMs)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      token,
+      gueltigBisMs,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as TokenRoh
+    return NativPigeonUtils.deepEquals(this.token, other.token) && NativPigeonUtils.deepEquals(this.gueltigBisMs, other.gueltigBisMs)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + NativPigeonUtils.deepHash(this.token)
+    result = 31 * result + NativPigeonUtils.deepHash(this.gueltigBisMs)
+    return result
+  }
+  override fun toString(): String {
+    return "TokenRoh(token=$token, gueltigBisMs=$gueltigBisMs)"
   }
 }
 private open class NativPigeonCodec : StandardMessageCodec() {
@@ -582,6 +646,11 @@ private open class NativPigeonCodec : StandardMessageCodec() {
           TapToPayRoh.fromList(it)
         }
       }
+      136.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          TokenRoh.fromList(it)
+        }
+      }
       else -> super.readValueOfType(type, buffer)
     }
   }
@@ -615,6 +684,10 @@ private open class NativPigeonCodec : StandardMessageCodec() {
         stream.write(135)
         writeValue(stream, value.toList())
       }
+      is TokenRoh -> {
+        stream.write(136)
+        writeValue(stream, value.toList())
+      }
       else -> super.writeValue(stream, value)
     }
   }
@@ -639,6 +712,7 @@ interface SumupNativ {
   fun tapToPayProduktname(): String?
   suspend fun kassieren(auftrag: ZahlAuftrag): ZahlungRoh
   fun spaetesErgebnis(fremdKennung: String): ZahlungRoh?
+  fun tapToPayQuelle(gesetzt: Boolean)
 
   companion object {
     /** The codec used by SumupNativ. */
@@ -916,6 +990,53 @@ interface SumupNativ {
         } else {
           channel.setMessageHandler(null)
         }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.kreiseck_sumup.SumupNativ.tapToPayQuelle$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val gesetztArg = args[0] as Boolean
+            val wrapped: List<Any?> = try {
+              api.tapToPayQuelle(gesetztArg)
+              listOf(null)
+            } catch (exception: Throwable) {
+              NativPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+    }
+  }
+}
+/** Generated class from Pigeon that represents Flutter messages that can be called from Kotlin. */
+class SumupRueckruf(private val binaryMessenger: BinaryMessenger, private val messageChannelSuffix: String = "") {
+  companion object {
+    /** The codec used by SumupRueckruf. */
+    val codec: MessageCodec<Any?> by lazy {
+      NativPigeonCodec()
+    }
+  }
+  suspend fun tokenHolen(): TokenRoh?
+{
+    val separatedMessageChannelSuffix = if (messageChannelSuffix.isNotEmpty()) ".$messageChannelSuffix" else ""
+    return suspendCancellableCoroutine { continuation ->
+      val channelName = "dev.flutter.pigeon.kreiseck_sumup.SumupRueckruf.tokenHolen$separatedMessageChannelSuffix"
+      val channel = BasicMessageChannel<Any?>(binaryMessenger, channelName, codec)
+      channel.send(null) {
+        if (it is List<*>) {
+          if (it.size > 1) {
+            continuation.resumeWithException(FlutterError(it[0] as String, it[1] as String, it[2] as String?))
+          } else {
+            val output = it[0] as TokenRoh?
+            continuation.resume(output)
+          }
+        } else {
+          continuation.resumeWithException(NativPigeonUtils.createConnectionError(channelName))
+        } 
       }
     }
   }

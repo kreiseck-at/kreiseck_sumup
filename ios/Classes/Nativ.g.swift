@@ -55,6 +55,10 @@ private func wrapError(_ error: Any) -> [Any?] {
   ]
 }
 
+private func createConnectionError(withChannelName channelName: String) -> PigeonError {
+  return PigeonError(code: "channel-error", message: "Unable to establish connection on channel: '\(channelName)'.", details: "")
+}
+
 enum NativPigeonInternal {
   static func isNullish(_ value: Any?) -> Bool {
     guard let innerValue = value else {
@@ -260,6 +264,9 @@ struct ZahlungRoh: Hashable, CustomStringConvertible {
   var keinFenster: Bool
   var laeuftSchon: Bool
   var transaktion: [String?: Any?]
+  var ttpEreignis: String? = nil
+  var ttpKarteGesehen: Bool
+  var ttpFehlerCode: Int64? = nil
 
 
   // swift-format-ignore: AlwaysUseLowerCamelCase
@@ -278,6 +285,9 @@ struct ZahlungRoh: Hashable, CustomStringConvertible {
     let keinFenster = pigeonVar_list[11] as! Bool
     let laeuftSchon = pigeonVar_list[12] as! Bool
     let transaktion = pigeonVar_list[13] as! [String?: Any?]
+    let ttpEreignis: String? = nilOrValue(pigeonVar_list[14])
+    let ttpKarteGesehen = pigeonVar_list[15] as! Bool
+    let ttpFehlerCode: Int64? = nilOrValue(pigeonVar_list[16])
 
     return ZahlungRoh(
       erfolg: erfolg,
@@ -293,7 +303,10 @@ struct ZahlungRoh: Hashable, CustomStringConvertible {
       ohneErgebnis: ohneErgebnis,
       keinFenster: keinFenster,
       laeuftSchon: laeuftSchon,
-      transaktion: transaktion
+      transaktion: transaktion,
+      ttpEreignis: ttpEreignis,
+      ttpKarteGesehen: ttpKarteGesehen,
+      ttpFehlerCode: ttpFehlerCode
     )
   }
   func toList() -> [Any?] {
@@ -312,13 +325,16 @@ struct ZahlungRoh: Hashable, CustomStringConvertible {
       keinFenster,
       laeuftSchon,
       transaktion,
+      ttpEreignis,
+      ttpKarteGesehen,
+      ttpFehlerCode,
     ]
   }
   static func == (lhs: ZahlungRoh, rhs: ZahlungRoh) -> Bool {
     if Swift.type(of: lhs) != Swift.type(of: rhs) {
       return false
     }
-    return NativPigeonInternal.deepEquals(lhs.erfolg, rhs.erfolg) && NativPigeonInternal.deepEquals(lhs.transaktionsCode, rhs.transaktionsCode) && NativPigeonInternal.deepEquals(lhs.betragCent, rhs.betragCent) && NativPigeonInternal.deepEquals(lhs.waehrung, rhs.waehrung) && NativPigeonInternal.deepEquals(lhs.haendler, rhs.haendler) && NativPigeonInternal.deepEquals(lhs.fremdKennung, rhs.fremdKennung) && NativPigeonInternal.deepEquals(lhs.androidCode, rhs.androidCode) && NativPigeonInternal.deepEquals(lhs.iosFehler, rhs.iosFehler) && NativPigeonInternal.deepEquals(lhs.iosFehlerCode, rhs.iosFehlerCode) && NativPigeonInternal.deepEquals(lhs.iosStatus, rhs.iosStatus) && NativPigeonInternal.deepEquals(lhs.ohneErgebnis, rhs.ohneErgebnis) && NativPigeonInternal.deepEquals(lhs.keinFenster, rhs.keinFenster) && NativPigeonInternal.deepEquals(lhs.laeuftSchon, rhs.laeuftSchon) && NativPigeonInternal.deepEquals(lhs.transaktion, rhs.transaktion)
+    return NativPigeonInternal.deepEquals(lhs.erfolg, rhs.erfolg) && NativPigeonInternal.deepEquals(lhs.transaktionsCode, rhs.transaktionsCode) && NativPigeonInternal.deepEquals(lhs.betragCent, rhs.betragCent) && NativPigeonInternal.deepEquals(lhs.waehrung, rhs.waehrung) && NativPigeonInternal.deepEquals(lhs.haendler, rhs.haendler) && NativPigeonInternal.deepEquals(lhs.fremdKennung, rhs.fremdKennung) && NativPigeonInternal.deepEquals(lhs.androidCode, rhs.androidCode) && NativPigeonInternal.deepEquals(lhs.iosFehler, rhs.iosFehler) && NativPigeonInternal.deepEquals(lhs.iosFehlerCode, rhs.iosFehlerCode) && NativPigeonInternal.deepEquals(lhs.iosStatus, rhs.iosStatus) && NativPigeonInternal.deepEquals(lhs.ohneErgebnis, rhs.ohneErgebnis) && NativPigeonInternal.deepEquals(lhs.keinFenster, rhs.keinFenster) && NativPigeonInternal.deepEquals(lhs.laeuftSchon, rhs.laeuftSchon) && NativPigeonInternal.deepEquals(lhs.transaktion, rhs.transaktion) && NativPigeonInternal.deepEquals(lhs.ttpEreignis, rhs.ttpEreignis) && NativPigeonInternal.deepEquals(lhs.ttpKarteGesehen, rhs.ttpKarteGesehen) && NativPigeonInternal.deepEquals(lhs.ttpFehlerCode, rhs.ttpFehlerCode)
   }
 
   func hash(into hasher: inout Hasher) {
@@ -337,10 +353,13 @@ struct ZahlungRoh: Hashable, CustomStringConvertible {
     NativPigeonInternal.deepHash(value: keinFenster, hasher: &hasher)
     NativPigeonInternal.deepHash(value: laeuftSchon, hasher: &hasher)
     NativPigeonInternal.deepHash(value: transaktion, hasher: &hasher)
+    NativPigeonInternal.deepHash(value: ttpEreignis, hasher: &hasher)
+    NativPigeonInternal.deepHash(value: ttpKarteGesehen, hasher: &hasher)
+    NativPigeonInternal.deepHash(value: ttpFehlerCode, hasher: &hasher)
   }
 
   public var description: String {
-    return "ZahlungRoh(erfolg: \(String(describing: erfolg)), transaktionsCode: \(String(describing: transaktionsCode)), betragCent: \(String(describing: betragCent)), waehrung: \(String(describing: waehrung)), haendler: \(String(describing: haendler)), fremdKennung: \(String(describing: fremdKennung)), androidCode: \(String(describing: androidCode)), iosFehler: \(String(describing: iosFehler)), iosFehlerCode: \(String(describing: iosFehlerCode)), iosStatus: \(String(describing: iosStatus)), ohneErgebnis: \(String(describing: ohneErgebnis)), keinFenster: \(String(describing: keinFenster)), laeuftSchon: \(String(describing: laeuftSchon)), transaktion: \(String(describing: transaktion)))"
+    return "ZahlungRoh(erfolg: \(String(describing: erfolg)), transaktionsCode: \(String(describing: transaktionsCode)), betragCent: \(String(describing: betragCent)), waehrung: \(String(describing: waehrung)), haendler: \(String(describing: haendler)), fremdKennung: \(String(describing: fremdKennung)), androidCode: \(String(describing: androidCode)), iosFehler: \(String(describing: iosFehler)), iosFehlerCode: \(String(describing: iosFehlerCode)), iosStatus: \(String(describing: iosStatus)), ohneErgebnis: \(String(describing: ohneErgebnis)), keinFenster: \(String(describing: keinFenster)), laeuftSchon: \(String(describing: laeuftSchon)), transaktion: \(String(describing: transaktion)), ttpEreignis: \(String(describing: ttpEreignis)), ttpKarteGesehen: \(String(describing: ttpKarteGesehen)), ttpFehlerCode: \(String(describing: ttpFehlerCode)))"
   }
 }
 
@@ -491,6 +510,8 @@ struct TapToPayRoh: Hashable, CustomStringConvertible {
   var aktiviert: Bool? = nil
   var iosFehler: String? = nil
   var iosFehlerCode: Int64? = nil
+  var androidGrund: String? = nil
+  var androidCode: Int64? = nil
 
 
   // swift-format-ignore: AlwaysUseLowerCamelCase
@@ -500,13 +521,17 @@ struct TapToPayRoh: Hashable, CustomStringConvertible {
     let aktiviert: Bool? = nilOrValue(pigeonVar_list[2])
     let iosFehler: String? = nilOrValue(pigeonVar_list[3])
     let iosFehlerCode: Int64? = nilOrValue(pigeonVar_list[4])
+    let androidGrund: String? = nilOrValue(pigeonVar_list[5])
+    let androidCode: Int64? = nilOrValue(pigeonVar_list[6])
 
     return TapToPayRoh(
       eingebaut: eingebaut,
       verfuegbar: verfuegbar,
       aktiviert: aktiviert,
       iosFehler: iosFehler,
-      iosFehlerCode: iosFehlerCode
+      iosFehlerCode: iosFehlerCode,
+      androidGrund: androidGrund,
+      androidCode: androidCode
     )
   }
   func toList() -> [Any?] {
@@ -516,13 +541,15 @@ struct TapToPayRoh: Hashable, CustomStringConvertible {
       aktiviert,
       iosFehler,
       iosFehlerCode,
+      androidGrund,
+      androidCode,
     ]
   }
   static func == (lhs: TapToPayRoh, rhs: TapToPayRoh) -> Bool {
     if Swift.type(of: lhs) != Swift.type(of: rhs) {
       return false
     }
-    return NativPigeonInternal.deepEquals(lhs.eingebaut, rhs.eingebaut) && NativPigeonInternal.deepEquals(lhs.verfuegbar, rhs.verfuegbar) && NativPigeonInternal.deepEquals(lhs.aktiviert, rhs.aktiviert) && NativPigeonInternal.deepEquals(lhs.iosFehler, rhs.iosFehler) && NativPigeonInternal.deepEquals(lhs.iosFehlerCode, rhs.iosFehlerCode)
+    return NativPigeonInternal.deepEquals(lhs.eingebaut, rhs.eingebaut) && NativPigeonInternal.deepEquals(lhs.verfuegbar, rhs.verfuegbar) && NativPigeonInternal.deepEquals(lhs.aktiviert, rhs.aktiviert) && NativPigeonInternal.deepEquals(lhs.iosFehler, rhs.iosFehler) && NativPigeonInternal.deepEquals(lhs.iosFehlerCode, rhs.iosFehlerCode) && NativPigeonInternal.deepEquals(lhs.androidGrund, rhs.androidGrund) && NativPigeonInternal.deepEquals(lhs.androidCode, rhs.androidCode)
   }
 
   func hash(into hasher: inout Hasher) {
@@ -532,10 +559,52 @@ struct TapToPayRoh: Hashable, CustomStringConvertible {
     NativPigeonInternal.deepHash(value: aktiviert, hasher: &hasher)
     NativPigeonInternal.deepHash(value: iosFehler, hasher: &hasher)
     NativPigeonInternal.deepHash(value: iosFehlerCode, hasher: &hasher)
+    NativPigeonInternal.deepHash(value: androidGrund, hasher: &hasher)
+    NativPigeonInternal.deepHash(value: androidCode, hasher: &hasher)
   }
 
   public var description: String {
-    return "TapToPayRoh(eingebaut: \(String(describing: eingebaut)), verfuegbar: \(String(describing: verfuegbar)), aktiviert: \(String(describing: aktiviert)), iosFehler: \(String(describing: iosFehler)), iosFehlerCode: \(String(describing: iosFehlerCode)))"
+    return "TapToPayRoh(eingebaut: \(String(describing: eingebaut)), verfuegbar: \(String(describing: verfuegbar)), aktiviert: \(String(describing: aktiviert)), iosFehler: \(String(describing: iosFehler)), iosFehlerCode: \(String(describing: iosFehlerCode)), androidGrund: \(String(describing: androidGrund)), androidCode: \(String(describing: androidCode)))"
+  }
+}
+
+/// Generated class from Pigeon that represents data sent in messages.
+struct TokenRoh: Hashable, CustomStringConvertible {
+  var token: String
+  var gueltigBisMs: Int64? = nil
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> TokenRoh? {
+    let token = pigeonVar_list[0] as! String
+    let gueltigBisMs: Int64? = nilOrValue(pigeonVar_list[1])
+
+    return TokenRoh(
+      token: token,
+      gueltigBisMs: gueltigBisMs
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      token,
+      gueltigBisMs,
+    ]
+  }
+  static func == (lhs: TokenRoh, rhs: TokenRoh) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return NativPigeonInternal.deepEquals(lhs.token, rhs.token) && NativPigeonInternal.deepEquals(lhs.gueltigBisMs, rhs.gueltigBisMs)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("TokenRoh")
+    NativPigeonInternal.deepHash(value: token, hasher: &hasher)
+    NativPigeonInternal.deepHash(value: gueltigBisMs, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "TokenRoh(token: \(String(describing: token)), gueltigBisMs: \(String(describing: gueltigBisMs)))"
   }
 }
 
@@ -560,6 +629,8 @@ private class NativPigeonCodecReader: FlutterStandardReader {
       return SpeicherDaten.fromList(self.readValue() as! [Any?])
     case 135:
       return TapToPayRoh.fromList(self.readValue() as! [Any?])
+    case 136:
+      return TokenRoh.fromList(self.readValue() as! [Any?])
     default:
       return super.readValue(ofType: type)
     }
@@ -588,6 +659,9 @@ private class NativPigeonCodecWriter: FlutterStandardWriter {
       super.writeValue(value.toList())
     } else if let value = value as? TapToPayRoh {
       super.writeByte(135)
+      super.writeValue(value.toList())
+    } else if let value = value as? TokenRoh {
+      super.writeByte(136)
       super.writeValue(value.toList())
     } else {
       super.writeValue(value)
@@ -628,6 +702,7 @@ protocol SumupNativ {
   func tapToPayProduktname() throws -> String?
   func kassieren(auftrag: ZahlAuftrag) async throws -> ZahlungRoh
   func spaetesErgebnis(fremdKennung: String) throws -> ZahlungRoh?
+  func tapToPayQuelle(gesetzt: Bool) throws
 }
 
 /// Generated setup class from Pigeon to handle messages through the `binaryMessenger`.
@@ -867,6 +942,58 @@ class SumupNativSetup {
       }
     } else {
       spaetesErgebnisChannel.setMessageHandler(nil)
+    }
+    let tapToPayQuelleChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.kreiseck_sumup.SumupNativ.tapToPayQuelle\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      tapToPayQuelleChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let gesetztArg = args[0] as! Bool
+        do {
+          try api.tapToPayQuelle(gesetzt: gesetztArg)
+          reply(wrapResult(nil))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      tapToPayQuelleChannel.setMessageHandler(nil)
+    }
+  }
+}
+
+/// Generated protocol from Pigeon that represents Flutter messages that can be called from Swift.
+protocol SumupRueckrufProtocol {
+  @MainActor func tokenHolen() async throws -> TokenRoh?
+}
+class SumupRueckruf: SumupRueckrufProtocol {
+  private let binaryMessenger: FlutterBinaryMessenger
+  private let messageChannelSuffix: String
+  init(binaryMessenger: FlutterBinaryMessenger, messageChannelSuffix: String = "") {
+    self.binaryMessenger = binaryMessenger
+    self.messageChannelSuffix = messageChannelSuffix.count > 0 ? ".\(messageChannelSuffix)" : ""
+  }
+  var codec: NativPigeonCodec {
+    return NativPigeonCodec.shared
+  }
+  @MainActor func tokenHolen() async throws -> TokenRoh? {
+    return try await withCheckedThrowingContinuation { continuation in
+      let channelName: String = "dev.flutter.pigeon.kreiseck_sumup.SumupRueckruf.tokenHolen\(messageChannelSuffix)"
+      let channel = FlutterBasicMessageChannel(name: channelName, binaryMessenger: binaryMessenger, codec: codec)
+      channel.sendMessage(nil) { response in
+        guard let listResponse = response as? [Any?] else {
+          continuation.resume(throwing: createConnectionError(withChannelName: channelName))
+          return
+        }
+        if listResponse.count > 1 {
+          let code: String = listResponse[0] as! String
+          let message: String? = nilOrValue(listResponse[1])
+          let details: String? = nilOrValue(listResponse[2])
+          continuation.resume(throwing: PigeonError(code: code, message: message, details: details))
+        } else {
+          let result: TokenRoh? = nilOrValue(listResponse[0])
+          continuation.resume(returning: result)
+        }
+      }
     }
   }
 }

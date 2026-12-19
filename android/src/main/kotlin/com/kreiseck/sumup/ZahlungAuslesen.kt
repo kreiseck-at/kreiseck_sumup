@@ -72,12 +72,15 @@ internal fun leereZahlung(
   laeuftSchon: Boolean = false,
   androidCode: Long? = null,
   ohneErgebnis: Boolean = false,
+  ttpEreignis: String? = null,
 ): ZahlungRoh = ZahlungRoh(
   androidCode = androidCode,
   ohneErgebnis = ohneErgebnis,
   keinFenster = keinFenster,
   laeuftSchon = laeuftSchon,
   transaktion = emptyMap(),
+  ttpEreignis = ttpEreignis,
+  ttpKarteGesehen = false,
 )
 
 /** Rohwerte aus den Extras der Zahlungs-Activity; keine Bewertung. */
@@ -102,6 +105,7 @@ fun zahlungAuslesen(resultCode: Int?, txCode: String?, tx: TxFelder?): ZahlungRo
     keinFenster = false,
     laeuftSchon = false,
     transaktion = transaktion,
+    ttpKarteGesehen = false,
   )
 }
 

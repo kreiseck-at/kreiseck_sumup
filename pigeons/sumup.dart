@@ -41,6 +41,9 @@ class ZahlungRoh {
     required this.keinFenster,
     required this.laeuftSchon,
     required this.transaktion,
+    this.ttpEreignis,
+    required this.ttpKarteGesehen,
+    this.ttpFehlerCode,
   });
   // Android: TransactionInfo.status == SUCCESSFUL bzw. RESULT_CODE == 1; iOS: CheckoutResult.success
   bool? erfolg;
@@ -69,6 +72,13 @@ class ZahlungRoh {
   // nur Text/Zahl: transactionCode, amount, currency, vatAmount, tipAmount,
   // paymentType, entryMode, installments, cardType, cardLastDigits
   Map<String?, Object?> transaktion;
+  // Android-Tap-to-Pay: fertig, geschlossen, gescheitert, abgebrochen, unbekannt,
+  // ausnahme, ohneEreignis, nichtEingebaut, geraetUngeeignet, nfcAus, keinToken
+  String? ttpEreignis;
+  // Android-Tap-to-Pay: die Karte wurde gelesen (CardPresented kam)
+  bool ttpKarteGesehen;
+  // Android-Tap-to-Pay: TapToPayException.code
+  int? ttpFehlerCode;
 }
 
 class AnmeldungRoh {
@@ -110,12 +120,25 @@ class TapToPayRoh {
     this.aktiviert,
     this.iosFehler,
     this.iosFehlerCode,
+    this.androidGrund,
+    this.androidCode,
   });
   bool eingebaut;
   bool? verfuegbar;
   bool? aktiviert;
   String? iosFehler;
   int? iosFehlerCode;
+  // Android-Tap-to-Pay: osZuAlt, keinNfc, nfcAus, keinToken, init
+  String? androidGrund;
+  // Android-Tap-to-Pay: TapToPayException.code aus init
+  int? androidCode;
+}
+
+class TokenRoh {
+  TokenRoh({required this.token, this.gueltigBisMs});
+  String token;
+  // Ablauf in Millisekunden seit 1970, falls bekannt
+  int? gueltigBisMs;
 }
 
 @HostApi()
@@ -144,4 +167,11 @@ abstract class SumupNativ {
   @async
   ZahlungRoh kassieren(ZahlAuftrag auftrag);
   ZahlungRoh? spaetesErgebnis(String fremdKennung);
+  void tapToPayQuelle(bool gesetzt);
+}
+
+@FlutterApi()
+abstract class SumupRueckruf {
+  @async
+  TokenRoh? tokenHolen();
 }

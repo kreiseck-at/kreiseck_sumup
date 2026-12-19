@@ -34,6 +34,16 @@ Object? _extractReplyValueOrThrow(
   return replyList.firstOrNull;
 }
 
+
+List<Object?> wrapResponse({Object? result, PlatformException? error, bool empty = false}) {
+  if (empty) {
+    return <Object?>[];
+  }
+  if (error == null) {
+    return <Object?>[result];
+  }
+  return <Object?>[error.code, error.message, error.details];
+}
 bool _deepEquals(Object? a, Object? b) {
   if (identical(a, b)) {
     return true;
@@ -183,6 +193,9 @@ class ZahlungRoh {
     required this.keinFenster,
     required this.laeuftSchon,
     required this.transaktion,
+    this.ttpEreignis,
+    required this.ttpKarteGesehen,
+    this.ttpFehlerCode,
   });
 
   bool? erfolg;
@@ -213,6 +226,12 @@ class ZahlungRoh {
 
   Map<String?, Object?> transaktion;
 
+  String? ttpEreignis;
+
+  bool ttpKarteGesehen;
+
+  int? ttpFehlerCode;
+
   List<Object?> _toList() {
     return <Object?>[
       erfolg,
@@ -229,6 +248,9 @@ class ZahlungRoh {
       keinFenster,
       laeuftSchon,
       transaktion,
+      ttpEreignis,
+      ttpKarteGesehen,
+      ttpFehlerCode,
     ];
   }
 
@@ -252,6 +274,9 @@ class ZahlungRoh {
       keinFenster: result[11]! as bool,
       laeuftSchon: result[12]! as bool,
       transaktion: (result[13]! as Map<Object?, Object?>).cast<String?, Object?>(),
+      ttpEreignis: result[14] as String?,
+      ttpKarteGesehen: result[15]! as bool,
+      ttpFehlerCode: result[16] as int?,
     );
   }
 
@@ -264,7 +289,7 @@ class ZahlungRoh {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(erfolg, other.erfolg) && _deepEquals(transaktionsCode, other.transaktionsCode) && _deepEquals(betragCent, other.betragCent) && _deepEquals(waehrung, other.waehrung) && _deepEquals(haendler, other.haendler) && _deepEquals(fremdKennung, other.fremdKennung) && _deepEquals(androidCode, other.androidCode) && _deepEquals(iosFehler, other.iosFehler) && _deepEquals(iosFehlerCode, other.iosFehlerCode) && _deepEquals(iosStatus, other.iosStatus) && _deepEquals(ohneErgebnis, other.ohneErgebnis) && _deepEquals(keinFenster, other.keinFenster) && _deepEquals(laeuftSchon, other.laeuftSchon) && _deepEquals(transaktion, other.transaktion);
+    return _deepEquals(erfolg, other.erfolg) && _deepEquals(transaktionsCode, other.transaktionsCode) && _deepEquals(betragCent, other.betragCent) && _deepEquals(waehrung, other.waehrung) && _deepEquals(haendler, other.haendler) && _deepEquals(fremdKennung, other.fremdKennung) && _deepEquals(androidCode, other.androidCode) && _deepEquals(iosFehler, other.iosFehler) && _deepEquals(iosFehlerCode, other.iosFehlerCode) && _deepEquals(iosStatus, other.iosStatus) && _deepEquals(ohneErgebnis, other.ohneErgebnis) && _deepEquals(keinFenster, other.keinFenster) && _deepEquals(laeuftSchon, other.laeuftSchon) && _deepEquals(transaktion, other.transaktion) && _deepEquals(ttpEreignis, other.ttpEreignis) && _deepEquals(ttpKarteGesehen, other.ttpKarteGesehen) && _deepEquals(ttpFehlerCode, other.ttpFehlerCode);
   }
 
   @override
@@ -273,7 +298,7 @@ class ZahlungRoh {
 
   @override
   String toString() {
-    return 'ZahlungRoh(erfolg: $erfolg, transaktionsCode: $transaktionsCode, betragCent: $betragCent, waehrung: $waehrung, haendler: $haendler, fremdKennung: $fremdKennung, androidCode: $androidCode, iosFehler: $iosFehler, iosFehlerCode: $iosFehlerCode, iosStatus: $iosStatus, ohneErgebnis: $ohneErgebnis, keinFenster: $keinFenster, laeuftSchon: $laeuftSchon, transaktion: $transaktion)';
+    return 'ZahlungRoh(erfolg: $erfolg, transaktionsCode: $transaktionsCode, betragCent: $betragCent, waehrung: $waehrung, haendler: $haendler, fremdKennung: $fremdKennung, androidCode: $androidCode, iosFehler: $iosFehler, iosFehlerCode: $iosFehlerCode, iosStatus: $iosStatus, ohneErgebnis: $ohneErgebnis, keinFenster: $keinFenster, laeuftSchon: $laeuftSchon, transaktion: $transaktion, ttpEreignis: $ttpEreignis, ttpKarteGesehen: $ttpKarteGesehen, ttpFehlerCode: $ttpFehlerCode)';
   }
 }
 
@@ -454,6 +479,8 @@ class TapToPayRoh {
     this.aktiviert,
     this.iosFehler,
     this.iosFehlerCode,
+    this.androidGrund,
+    this.androidCode,
   });
 
   bool eingebaut;
@@ -466,6 +493,10 @@ class TapToPayRoh {
 
   int? iosFehlerCode;
 
+  String? androidGrund;
+
+  int? androidCode;
+
   List<Object?> _toList() {
     return <Object?>[
       eingebaut,
@@ -473,6 +504,8 @@ class TapToPayRoh {
       aktiviert,
       iosFehler,
       iosFehlerCode,
+      androidGrund,
+      androidCode,
     ];
   }
 
@@ -487,6 +520,8 @@ class TapToPayRoh {
       aktiviert: result[2] as bool?,
       iosFehler: result[3] as String?,
       iosFehlerCode: result[4] as int?,
+      androidGrund: result[5] as String?,
+      androidCode: result[6] as int?,
     );
   }
 
@@ -499,7 +534,7 @@ class TapToPayRoh {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(eingebaut, other.eingebaut) && _deepEquals(verfuegbar, other.verfuegbar) && _deepEquals(aktiviert, other.aktiviert) && _deepEquals(iosFehler, other.iosFehler) && _deepEquals(iosFehlerCode, other.iosFehlerCode);
+    return _deepEquals(eingebaut, other.eingebaut) && _deepEquals(verfuegbar, other.verfuegbar) && _deepEquals(aktiviert, other.aktiviert) && _deepEquals(iosFehler, other.iosFehler) && _deepEquals(iosFehlerCode, other.iosFehlerCode) && _deepEquals(androidGrund, other.androidGrund) && _deepEquals(androidCode, other.androidCode);
   }
 
   @override
@@ -508,7 +543,57 @@ class TapToPayRoh {
 
   @override
   String toString() {
-    return 'TapToPayRoh(eingebaut: $eingebaut, verfuegbar: $verfuegbar, aktiviert: $aktiviert, iosFehler: $iosFehler, iosFehlerCode: $iosFehlerCode)';
+    return 'TapToPayRoh(eingebaut: $eingebaut, verfuegbar: $verfuegbar, aktiviert: $aktiviert, iosFehler: $iosFehler, iosFehlerCode: $iosFehlerCode, androidGrund: $androidGrund, androidCode: $androidCode)';
+  }
+}
+
+class TokenRoh {
+  TokenRoh({
+    required this.token,
+    this.gueltigBisMs,
+  });
+
+  String token;
+
+  int? gueltigBisMs;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      token,
+      gueltigBisMs,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static TokenRoh decode(Object result) {
+    result as List<Object?>;
+    return TokenRoh(
+      token: result[0]! as String,
+      gueltigBisMs: result[1] as int?,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! TokenRoh || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(token, other.token) && _deepEquals(gueltigBisMs, other.gueltigBisMs);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'TokenRoh(token: $token, gueltigBisMs: $gueltigBisMs)';
   }
 }
 
@@ -541,6 +626,9 @@ class _PigeonCodec extends StandardMessageCodec {
     }    else if (value is TapToPayRoh) {
       buffer.putUint8(135);
       writeValue(buffer, value.encode());
+    }    else if (value is TokenRoh) {
+      buffer.putUint8(136);
+      writeValue(buffer, value.encode());
     } else {
       super.writeValue(buffer, value);
     }
@@ -564,6 +652,8 @@ class _PigeonCodec extends StandardMessageCodec {
         return SpeicherDaten.decode(readValue(buffer)!);
       case 135:
         return TapToPayRoh.decode(readValue(buffer)!);
+      case 136:
+        return TokenRoh.decode(readValue(buffer)!);
       default:
         return super.readValueOfType(type, buffer);
     }
@@ -869,5 +959,55 @@ class SumupNativ {
     )
     ;
     return pigeonVar_replyValue as ZahlungRoh?;
+  }
+
+  Future<void> tapToPayQuelle(bool gesetzt) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.kreiseck_sumup.SumupNativ.tapToPayQuelle$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[gesetzt]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+  }
+}
+
+abstract class SumupRueckruf {
+  static const MessageCodec<Object?> pigeonChannelCodec = _PigeonCodec();
+
+  Future<TokenRoh?> tokenHolen();
+
+  static void setUp(SumupRueckruf? api, {
+    BinaryMessenger? binaryMessenger,
+    String messageChannelSuffix = '',
+  }) 
+{
+    messageChannelSuffix = messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
+    {
+      final pigeonVar_channel = BasicMessageChannel<Object?>(
+          'dev.flutter.pigeon.kreiseck_sumup.SumupRueckruf.tokenHolen$messageChannelSuffix', pigeonChannelCodec,
+          binaryMessenger: binaryMessenger);
+      if (api == null) {
+        pigeonVar_channel.setMessageHandler(null);
+      } else {
+        pigeonVar_channel.setMessageHandler((Object? message) async {
+          try {
+            final TokenRoh? output = await api.tokenHolen();
+            return wrapResponse(result: output);
+          } on PlatformException catch (e) {
+            return wrapResponse(error: e);
+          }          catch (e) {
+            return wrapResponse(error: PlatformException(code: 'error', message: e.toString()));
+          }
+        });
+      }
+    }
   }
 }

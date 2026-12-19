@@ -20,6 +20,9 @@ ZahlungRoh _roh(Map<String, dynamic> j) => ZahlungRoh(
       ohneErgebnis: j['ohneErgebnis'] as bool? ?? false,
       keinFenster: j['keinFenster'] as bool? ?? false,
       laeuftSchon: j['laeuftSchon'] as bool? ?? false,
+      ttpEreignis: j['ttpEreignis'] as String?,
+      ttpKarteGesehen: j['ttpKarteGesehen'] as bool? ?? false,
+      ttpFehlerCode: j['ttpFehlerCode'] as int?,
       transaktion: <String?, Object?>{
         ...((j['transaktion'] as Map<String, dynamic>?) ?? {}),
       },
@@ -37,6 +40,7 @@ void main() {
     'einstufung-android-leser.json': (SumupPlattform.android, ZahlWeg.leser),
     'einstufung-ios-leser.json': (SumupPlattform.ios, ZahlWeg.leser),
     'einstufung-ios-tap-to-pay.json': (SumupPlattform.ios, ZahlWeg.tapToPay),
+    'einstufung-android-tap-to-pay.json': (SumupPlattform.android, ZahlWeg.tapToPay),
   };
 
   dateien.forEach((datei, kontext) {
@@ -96,6 +100,57 @@ void main() {
       'cardType': 'VISA',
       'installments': 1,
     });
+  });
+
+  test('Android-Tap-to-Pay liest den Lesercode nie', () {
+    const auftrag = SumupAuftrag(betragCent: 1250, fremdKennung: 'kk-test-1', weg: ZahlWeg.tapToPay);
+    final a = einstufen(_roh({'erfolg': false, 'androidCode': 2}),
+        auftrag: auftrag, plattform: SumupPlattform.android);
+    expect(a, isA<SumupUnklar>());
+    final b = einstufen(_roh({'erfolg': false, 'androidCode': 5}),
+        auftrag: auftrag, plattform: SumupPlattform.android);
+    expect(b, isA<SumupUnklar>());
+  });
+
+  test('Android-Tap-to-Pay: Unklar trägt Transaktionscode, Händler und Fehlercode', () {
+    const auftrag = SumupAuftrag(betragCent: 1250, fremdKennung: 'kk-test-1', weg: ZahlWeg.tapToPay);
+    final a = einstufen(
+        _roh({
+          'ttpEreignis': 'unbekannt',
+          'transaktionsCode': 'TA2',
+          'haendler': 'MXXX0001',
+          'ttpKarteGesehen': true,
+        }),
+        auftrag: auftrag,
+        plattform: SumupPlattform.android) as SumupUnklar;
+    expect(a.transaktionsCode, 'TA2');
+    expect(a.haendler, 'MXXX0001');
+    final g = einstufen(_roh({'ttpEreignis': 'gescheitert', 'ttpFehlerCode': 1002, 'ttpKarteGesehen': true}),
+        auftrag: auftrag, plattform: SumupPlattform.android);
+    expect(g.code, 1002);
+    final ab = einstufen(_roh({'ttpEreignis': 'ausnahme', 'ttpFehlerCode': 302}),
+        auftrag: auftrag, plattform: SumupPlattform.android);
+    expect(ab.code, 302);
+  });
+
+  test('Android-Tap-to-Pay: Bezahlt ohne Betrag, mit Händler und Transaktion', () {
+    const auftrag = SumupAuftrag(betragCent: 1250, fremdKennung: 'kk-test-1', weg: ZahlWeg.tapToPay);
+    final a = einstufen(
+        _roh({
+          'erfolg': true,
+          'transaktionsCode': 'TA1',
+          'haendler': 'MXXX0001',
+          'ttpEreignis': 'fertig',
+          'ttpKarteGesehen': true,
+          'transaktion': {'transactionCode': 'TA1', 'cardType': 'debit', 'cardLastDigits': '6902'},
+        }),
+        auftrag: auftrag,
+        plattform: SumupPlattform.android) as SumupBezahlt;
+    expect(a.transaktionsCode, 'TA1');
+    expect(a.haendler, 'MXXX0001');
+    expect(a.betragCent, isNull);
+    expect(a.code, isNull);
+    expect(a.transaktion, {'transactionCode': 'TA1', 'cardType': 'debit', 'cardLastDigits': '6902'});
   });
 
   test('Codes je Plattform', () {

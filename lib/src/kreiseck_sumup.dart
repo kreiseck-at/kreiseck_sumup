@@ -20,6 +20,14 @@ enum TapToPayStand {
   aktivierungNoetig,
   bereit,
   unbekannt,
+
+  /// Android: NFC ist ausgeschaltet.
+  nfcAus,
+
+  /// Android: das Gerät besteht die Sicherheitsprüfung des SDK nicht
+  /// (Entwickleroptionen, USB-Debugging, debugbarer Bau). Das SDK merkt sich
+  /// das Ergebnis: nach dem Ausschalten die App schließen und neu öffnen.
+  sicherheitspruefung,
 }
 
 /// Ergebnis einer Anmeldung.
@@ -54,15 +62,23 @@ class SumupSpeicher {
 /// Sichere Dart-Schicht über den nativen SumUp-SDKs.
 /// Nach dem Start einer Zahlung wirft [kassieren] nie.
 class KreiseckSumup {
-  KreiseckSumup({SumupNativ? nativ, SumupPlattform? plattform})
-      : _nativ = nativ ?? SumupNativ(),
+  KreiseckSumup({
+    SumupNativ? nativ,
+    SumupPlattform? plattform,
+    @visibleForTesting void Function(SumupRueckruf?)? rueckrufSetzen,
+    @visibleForTesting Duration tokenFrist = const Duration(seconds: 10),
+  })  : _nativ = nativ ?? SumupNativ(),
         _plattform = plattform ??
             (defaultTargetPlatform == TargetPlatform.iOS
                 ? SumupPlattform.ios
-                : SumupPlattform.android);
+                : SumupPlattform.android),
+        _rueckrufSetzen = rueckrufSetzen ?? SumupRueckruf.setUp,
+        _tokenFrist = tokenFrist;
 
   final SumupNativ _nativ;
   final SumupPlattform _plattform;
+  final void Function(SumupRueckruf?) _rueckrufSetzen;
+  final Duration _tokenFrist;
   String? _key;
   bool _laeuft = false;
 
@@ -185,6 +201,7 @@ class KreiseckSumup {
 
   TapToPayStand _stand(TapToPayRoh r) {
     if (!r.eingebaut) return TapToPayStand.nichtEingebaut;
+    if (_plattform == SumupPlattform.android) return _androidStand(r);
     final fehlerCode = r.iosFehler == 'fremd' ? null : r.iosFehlerCode;
     if (fehlerCode == 103 || fehlerCode == 104) return TapToPayStand.geraetUngeeignet;
     if (r.iosFehler == 'accountNotLoggedIn') return TapToPayStand.nichtAngemeldet;
@@ -192,6 +209,40 @@ class KreiseckSumup {
     if (r.aktiviert == false || fehlerCode == 101) return TapToPayStand.aktivierungNoetig;
     if (r.verfuegbar == true && r.aktiviert == true) return TapToPayStand.bereit;
     return TapToPayStand.unbekannt;
+  }
+
+  /// Android: Grund und Code aus dem Plugin; nur `init`-Codes aus der Tabelle sagen mehr als unbekannt.
+  TapToPayStand _androidStand(TapToPayRoh r) {
+    final code = r.androidCode;
+    switch (r.androidGrund) {
+      case 'osZuAlt' || 'keinNfc':
+        return TapToPayStand.geraetUngeeignet;
+      case 'nfcAus':
+        return TapToPayStand.nfcAus;
+      case 'keinToken':
+        return TapToPayStand.nichtAngemeldet;
+      case 'init':
+        if (code == 105 || code == 202) return TapToPayStand.nichtAngemeldet;
+        if (code != null && code >= 301 && code <= 305) return TapToPayStand.sicherheitspruefung;
+        if (code == 1101) return TapToPayStand.landNichtFrei;
+        return TapToPayStand.unbekannt;
+      case null:
+        if (r.verfuegbar == true && r.aktiviert == true) return TapToPayStand.bereit;
+        return TapToPayStand.unbekannt;
+      default:
+        return TapToPayStand.unbekannt;
+    }
+  }
+
+  /// Setzt die Quelle des Zugriffstokens für Tap to Pay auf Android; `null` löscht sie.
+  /// Ohne Quelle meldet [tapToPayStand] `nichtAngemeldet`. Wirft nie.
+  Future<void> tapToPayTokenQuelle(SumupTokenQuelle? quelle) async {
+    _rueckrufSetzen(quelle == null ? null : _TokenRueckruf(quelle, _tokenFrist));
+    try {
+      await _nativ.tapToPayQuelle(quelle != null);
+    } catch (_) {
+      // Ohne Plugin gibt es nichts zu melden.
+    }
   }
 
   /// Wirft nie; null bei Fehler.
@@ -234,6 +285,25 @@ class KreiseckSumup {
       final roh = await _nativ.spaetesErgebnis(auftrag.fremdKennung);
       if (roh == null) return null;
       return einstufen(roh, auftrag: auftrag, plattform: _plattform);
+    } catch (_) {
+      return null;
+    }
+  }
+}
+
+/// Beantwortet die Token-Frage des Plugins; jeder Fehler und jedes Warten über die Frist ist `null`.
+class _TokenRueckruf implements SumupRueckruf {
+  _TokenRueckruf(this._quelle, this._frist);
+
+  final SumupTokenQuelle _quelle;
+  final Duration _frist;
+
+  @override
+  Future<TokenRoh?> tokenHolen() async {
+    try {
+      final t = await _quelle().timeout(_frist);
+      if (t == null || t.accessToken.isEmpty) return null;
+      return TokenRoh(token: t.accessToken, gueltigBisMs: t.gueltigBis?.millisecondsSinceEpoch);
     } catch (_) {
       return null;
     }

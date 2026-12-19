@@ -35,6 +35,20 @@ jobs:
         working-directory: example
       - run: ./gradlew :kreiseck_sumup:testDebugUnitTest
         working-directory: example/android
+      # Tap to Pay auf Android: ohne Schalter darf nichts davon im APK landen. Mit Zugang zum SDK
+      # (Secrets, legt der Inhaber an) zusätzlich der Bau mit Schalter. Die Zugangsdaten gehen nur
+      # als Umgebung an Gradle, nie auf die Befehlszeile.
+      - name: Bauprüfung Tap to Pay
+        env:
+          ORG_GRADLE_PROJECT_kreiseckSumupTtpMavenUser: ${{ secrets.KREISECK_SUMUP_TTP_MAVEN_USER }}
+          ORG_GRADLE_PROJECT_kreiseckSumupTtpMavenPassword: ${{ secrets.KREISECK_SUMUP_TTP_MAVEN_PASSWORD }}
+        run: |
+          if [ -n "$ORG_GRADLE_PROJECT_kreiseckSumupTtpMavenUser" ] && [ -n "$ORG_GRADLE_PROJECT_kreiseckSumupTtpMavenPassword" ]; then
+            tool/ttp_bau_pruefen.sh
+          else
+            echo "Kein Zugang zum Tap-to-Pay-SDK hinterlegt: nur der Bau ohne Schalter."
+            tool/ttp_bau_pruefen.sh ohne
+          fi
 
   ios:
     runs-on: macos-latest

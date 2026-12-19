@@ -1,0 +1,632 @@
+[
+  {
+    "fall": "fertig mit Code",
+    "roh": {
+      "erfolg": true,
+      "transaktionsCode": "TA1",
+      "haendler": "MXXX0001",
+      "ttpEreignis": "fertig",
+      "ttpKarteGesehen": true
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "bezahlt",
+    "grund": null
+  },
+  {
+    "fall": "geschlossen mit Code",
+    "roh": {
+      "erfolg": true,
+      "transaktionsCode": "TA1",
+      "haendler": "MXXX0001",
+      "ttpEreignis": "geschlossen",
+      "ttpKarteGesehen": true
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "bezahlt",
+    "grund": null
+  },
+  {
+    "fall": "fertig ohne Code",
+    "roh": {
+      "erfolg": true,
+      "ttpEreignis": "fertig",
+      "ttpKarteGesehen": true
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "unklar",
+    "grund": null
+  },
+  {
+    "fall": "fertig mit leerem Code",
+    "roh": {
+      "erfolg": true,
+      "transaktionsCode": "  ",
+      "ttpEreignis": "fertig",
+      "ttpKarteGesehen": true
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "unklar",
+    "grund": null
+  },
+  {
+    "fall": "fertig ohne Erfolg",
+    "roh": {
+      "transaktionsCode": "TA1",
+      "ttpEreignis": "fertig",
+      "ttpKarteGesehen": true
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "unklar",
+    "grund": null
+  },
+  {
+    "fall": "fertig, fremde Kennung",
+    "roh": {
+      "erfolg": true,
+      "transaktionsCode": "TA1",
+      "fremdKennung": "andere",
+      "ttpEreignis": "fertig",
+      "ttpKarteGesehen": true
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "unklar",
+    "grund": null
+  },
+  {
+    "fall": "gescheitert 1025",
+    "roh": {
+      "ttpEreignis": "gescheitert",
+      "ttpFehlerCode": 1025,
+      "ttpKarteGesehen": true
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "abgelehnt",
+    "grund": null
+  },
+  {
+    "fall": "gescheitert 1025 vor Karte",
+    "roh": {
+      "ttpEreignis": "gescheitert",
+      "ttpFehlerCode": 1025,
+      "ttpKarteGesehen": false
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "abgelehnt",
+    "grund": null
+  },
+  {
+    "fall": "gescheitert ohne Code, Karte",
+    "roh": {
+      "ttpEreignis": "gescheitert",
+      "ttpKarteGesehen": true
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "unklar",
+    "grund": null
+  },
+  {
+    "fall": "gescheitert 1002",
+    "roh": {
+      "ttpEreignis": "gescheitert",
+      "ttpFehlerCode": 1002,
+      "ttpKarteGesehen": true
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "unklar",
+    "grund": null
+  },
+  {
+    "fall": "gescheitert 1001 nach Karte",
+    "roh": {
+      "ttpEreignis": "gescheitert",
+      "ttpFehlerCode": 1001,
+      "ttpKarteGesehen": true
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "unklar",
+    "grund": null
+  },
+  {
+    "fall": "abgebrochen vor Karte",
+    "roh": {
+      "ttpEreignis": "abgebrochen",
+      "ttpKarteGesehen": false
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "abgebrochen",
+    "grund": "vorDerKarte"
+  },
+  {
+    "fall": "abgebrochen vor Karte mit Transaktionscode (Sonde)",
+    "roh": {
+      "transaktionsCode": "TA3",
+      "ttpEreignis": "abgebrochen",
+      "ttpKarteGesehen": false
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "abgebrochen",
+    "grund": "vorDerKarte"
+  },
+  {
+    "fall": "abgebrochen nach Karte",
+    "roh": {
+      "ttpEreignis": "abgebrochen",
+      "ttpKarteGesehen": true
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "unklar",
+    "grund": null
+  },
+  {
+    "fall": "unbekannt",
+    "roh": {
+      "ttpEreignis": "unbekannt",
+      "transaktionsCode": "TA2",
+      "ttpKarteGesehen": true
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "unklar",
+    "grund": null
+  },
+  {
+    "fall": "ohneEreignis",
+    "roh": {
+      "ttpEreignis": "ohneEreignis"
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "unklar",
+    "grund": null
+  },
+  {
+    "fall": "ausnahme 302 vor Karte",
+    "roh": {
+      "ttpEreignis": "ausnahme",
+      "ttpFehlerCode": 302
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "abgebrochen",
+    "grund": "sicherheitspruefung"
+  },
+  {
+    "fall": "ausnahme 105 vor Karte",
+    "roh": {
+      "ttpEreignis": "ausnahme",
+      "ttpFehlerCode": 105
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "abgebrochen",
+    "grund": "nichtAngemeldet"
+  },
+  {
+    "fall": "ausnahme 202 vor Karte",
+    "roh": {
+      "ttpEreignis": "ausnahme",
+      "ttpFehlerCode": 202
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "abgebrochen",
+    "grund": "nichtAngemeldet"
+  },
+  {
+    "fall": "ausnahme 1101 vor Karte",
+    "roh": {
+      "ttpEreignis": "ausnahme",
+      "ttpFehlerCode": 1101
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "abgebrochen",
+    "grund": "einrichtung"
+  },
+  {
+    "fall": "ausnahme 102 vor Karte",
+    "roh": {
+      "ttpEreignis": "ausnahme",
+      "ttpFehlerCode": 102
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "abgebrochen",
+    "grund": "einrichtung"
+  },
+  {
+    "fall": "ausnahme 1001 vor Karte",
+    "roh": {
+      "ttpEreignis": "ausnahme",
+      "ttpFehlerCode": 1001
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "abgebrochen",
+    "grund": "auftragUngueltig"
+  },
+  {
+    "fall": "ausnahme 1010 vor Karte",
+    "roh": {
+      "ttpEreignis": "ausnahme",
+      "ttpFehlerCode": 1010
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "abgebrochen",
+    "grund": "auftragUngueltig"
+  },
+  {
+    "fall": "ausnahme 201 vor Karte",
+    "roh": {
+      "ttpEreignis": "ausnahme",
+      "ttpFehlerCode": 201
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "unklar",
+    "grund": null
+  },
+  {
+    "fall": "ausnahme 107 vor Karte",
+    "roh": {
+      "ttpEreignis": "ausnahme",
+      "ttpFehlerCode": 107
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "unklar",
+    "grund": null
+  },
+  {
+    "fall": "ausnahme 105 nach Karte",
+    "roh": {
+      "ttpEreignis": "ausnahme",
+      "ttpFehlerCode": 105,
+      "ttpKarteGesehen": true
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "unklar",
+    "grund": null
+  },
+  {
+    "fall": "ausnahme ohne Code",
+    "roh": {
+      "ttpEreignis": "ausnahme"
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "unklar",
+    "grund": null
+  },
+  {
+    "fall": "gescheitert 301 vor Karte (Sonde)",
+    "roh": {
+      "ttpEreignis": "gescheitert",
+      "ttpFehlerCode": 301
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "abgebrochen",
+    "grund": "sicherheitspruefung"
+  },
+  {
+    "fall": "gescheitert 302 vor Karte",
+    "roh": {
+      "ttpEreignis": "gescheitert",
+      "ttpFehlerCode": 302
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "abgebrochen",
+    "grund": "sicherheitspruefung"
+  },
+  {
+    "fall": "gescheitert 305 vor Karte",
+    "roh": {
+      "ttpEreignis": "gescheitert",
+      "ttpFehlerCode": 305
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "abgebrochen",
+    "grund": "sicherheitspruefung"
+  },
+  {
+    "fall": "gescheitert 306 vor Karte",
+    "roh": {
+      "ttpEreignis": "gescheitert",
+      "ttpFehlerCode": 306
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "unklar",
+    "grund": null
+  },
+  {
+    "fall": "nichtEingebaut",
+    "roh": {
+      "ttpEreignis": "nichtEingebaut"
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "abgebrochen",
+    "grund": "einrichtung"
+  },
+  {
+    "fall": "geraetUngeeignet",
+    "roh": {
+      "ttpEreignis": "geraetUngeeignet"
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "abgebrochen",
+    "grund": "geraetUngeeignet"
+  },
+  {
+    "fall": "nfcAus",
+    "roh": {
+      "ttpEreignis": "nfcAus"
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "abgebrochen",
+    "grund": "nfcAus"
+  },
+  {
+    "fall": "keinToken",
+    "roh": {
+      "ttpEreignis": "keinToken"
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "abgebrochen",
+    "grund": "nichtAngemeldet"
+  },
+  {
+    "fall": "läuft schon",
+    "roh": {
+      "laeuftSchon": true
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "abgebrochen",
+    "grund": "laeuftSchon"
+  },
+  {
+    "fall": "unbekanntes Ereignis",
+    "roh": {
+      "ttpEreignis": "neu"
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "unklar",
+    "grund": null
+  },
+  {
+    "fall": "ohne Ereignis, nur Lesercode 2",
+    "roh": {
+      "androidCode": 2
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "unklar",
+    "grund": null
+  },
+  {
+    "fall": "startFehler 302 (Start scheitert an der Sicherheitsprüfung)",
+    "roh": {
+      "ttpEreignis": "startFehler",
+      "ttpFehlerCode": 302,
+      "ttpKarteGesehen": false
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "abgebrochen",
+    "grund": "sicherheitspruefung"
+  },
+  {
+    "fall": "startFehler 105",
+    "roh": {
+      "ttpEreignis": "startFehler",
+      "ttpFehlerCode": 105,
+      "ttpKarteGesehen": false
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "abgebrochen",
+    "grund": "nichtAngemeldet"
+  },
+  {
+    "fall": "startFehler ohne Code (Start über der Frist)",
+    "roh": {
+      "ttpEreignis": "startFehler",
+      "ttpKarteGesehen": false
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "abgebrochen",
+    "grund": "einrichtung"
+  },
+  {
+    "fall": "startFehler mit unbekanntem Code",
+    "roh": {
+      "ttpEreignis": "startFehler",
+      "ttpFehlerCode": 999,
+      "ttpKarteGesehen": false
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "abgebrochen",
+    "grund": "einrichtung"
+  },
+  {
+    "fall": "zeitAbgelaufen nach Karte",
+    "roh": {
+      "ttpEreignis": "zeitAbgelaufen",
+      "ttpKarteGesehen": true
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "unklar",
+    "grund": null
+  },
+  {
+    "fall": "zeitAbgelaufen vor Karte",
+    "roh": {
+      "ttpEreignis": "zeitAbgelaufen",
+      "ttpKarteGesehen": false
+    },
+    "auftrag": {
+      "betragCent": 1250,
+      "fremdKennung": "kk-test-1",
+      "waehrung": "EUR"
+    },
+    "ausgang": "unklar",
+    "grund": null
+  }
+]

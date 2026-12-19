@@ -4,6 +4,32 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 void main() => runApp(const BeispielApp());
 
+/// Zeile für einen Ausgang: Typ, Grund, Code und nur, was das SDK geliefert hat (Tap to Pay auf Android
+/// liefert weder Code noch Betrag); nie Zugangsdaten.
+String ausgangText(SumupAusgang a) {
+  final teile = switch (a) {
+    SumupBezahlt() => [
+        'bezahlt',
+        if (a.code != null) 'Code ${a.code}',
+        if (a.betragCent != null) '${a.betragCent} Cent${a.waehrung == null ? '' : ' ${a.waehrung}'}',
+        'Transaktion ${a.transaktionsCode}',
+      ],
+    SumupAbgelehnt() => [
+        'abgelehnt',
+        if (a.code != null) 'Code ${a.code}',
+        if (a.iosStatus != null) 'iOS-Status ${a.iosStatus}',
+      ],
+    SumupAbgebrochen() => ['abgebrochen', 'Grund ${a.grund.name}', if (a.code != null) 'Code ${a.code}'],
+    SumupUnklar() => [
+        'unklar',
+        if (a.code != null) 'Code ${a.code}',
+        if (a.iosFehler != null) 'iOS-Fehler ${a.iosFehler}',
+        if (a.betragAbweichend) 'Betrag abweichend',
+      ],
+  };
+  return teile.join(', ');
+}
+
 class BeispielApp extends StatelessWidget {
   const BeispielApp({super.key});
 
@@ -17,10 +43,14 @@ class BeispielApp extends StatelessWidget {
 
 /// Ein Bildschirm, mit dem jede Funktion des Pakets am Gerät geprüft wird.
 class Startseite extends StatefulWidget {
-  const Startseite({super.key, this.sumup});
+  const Startseite({super.key, this.sumup, this.zugriffVorgabe = const String.fromEnvironment('SUMUP_ZUGRIFF')});
 
   /// Für Tests ersetzbar.
   final KreiseckSumup? sumup;
+
+  /// Zugriffstoken, mit dem das Feld startet. Für den Live-Gerätetest per --dart-define vorbelegbar: dort sind die
+  /// Entwickleroptionen aus, niemand kann den Token nach einem Neustart über das Kabel eintippen.
+  final String zugriffVorgabe;
 
   @override
   State<Startseite> createState() => _StartseiteState();
@@ -30,7 +60,10 @@ class _StartseiteState extends State<Startseite> {
   late final KreiseckSumup _sumup = widget.sumup ?? KreiseckSumup();
   // Für den Gerätetest per --dart-define vorbelegbar, damit der Key nie im Repo steht.
   final _key = TextEditingController(text: const String.fromEnvironment('SUMUP_AFFILIATE_KEY'));
-  final _token = TextEditingController();
+  // Anmeldung ohne Fenster: am iPhone lässt sich nichts über das Kabel eintippen, darum dieselbe Vorgabe.
+  late final _token = TextEditingController(text: widget.zugriffVorgabe);
+  // Zugriffstoken für Tap to Pay auf Android: nie gemerkt, nie ausgegeben.
+  late final _zugriff = TextEditingController(text: widget.zugriffVorgabe);
   final _betrag = TextEditingController(text: '100');
   final _zeilen = <String>[];
   ZahlWeg _weg = ZahlWeg.leser;
@@ -42,6 +75,7 @@ class _StartseiteState extends State<Startseite> {
   // bleibt nur auf dem Testgerät, damit er nach jedem Neustart nicht neu eingefügt werden muss.
   static const _merkKey = 'beispiel.key';
   static const _merkAuftrag = 'beispiel.letzterAuftrag';
+  static const _merkWeg = 'beispiel.weg';
 
   @override
   void initState() {
@@ -53,9 +87,11 @@ class _StartseiteState extends State<Startseite> {
     final p = await SharedPreferences.getInstance();
     final key = p.getString(_merkKey);
     final auftrag = p.getStringList(_merkAuftrag);
+    final weg = ZahlWeg.values.where((w) => w.name == p.getString(_merkWeg));
     if (!mounted) return;
     setState(() {
       if (_key.text.isEmpty && key != null) _key.text = key;
+      if (weg.isNotEmpty) _weg = weg.first;
       if (auftrag != null && auftrag.length == 3) {
         final cent = int.tryParse(auftrag[0]);
         final weg = ZahlWeg.values.where((w) => w.name == auftrag[2]);
@@ -70,6 +106,7 @@ class _StartseiteState extends State<Startseite> {
   void dispose() {
     _key.dispose();
     _token.dispose();
+    _zugriff.dispose();
     _betrag.dispose();
     super.dispose();
   }
@@ -85,16 +122,6 @@ class _StartseiteState extends State<Startseite> {
       _zeile('$name: Fehler ${e.runtimeType}');
     }
   }
-
-  /// Nur Typ, Grund und Code, nie Zugangsdaten.
-  String _ausgang(SumupAusgang a) => switch (a) {
-        SumupBezahlt() =>
-          'bezahlt, Code ${a.code}, ${a.betragCent} Cent ${a.waehrung}, Transaktion ${a.transaktionsCode}',
-        SumupAbgelehnt() => 'abgelehnt, Code ${a.code}, iOS-Status ${a.iosStatus}',
-        SumupAbgebrochen() => 'abgebrochen, Grund ${a.grund.name}, Code ${a.code}',
-        SumupUnklar() =>
-          'unklar, Code ${a.code}, iOS-Fehler ${a.iosFehler}, Betrag abweichend ${a.betragAbweichend}',
-      };
 
   String _anmeldung(SumupAnmeldung a) =>
       'angemeldet ${a.angemeldet}, Grund ${a.grund?.name}, Code ${a.code}';
@@ -116,7 +143,7 @@ class _StartseiteState extends State<Startseite> {
     // Vor dem Kassieren merken: stirbt die App mitten in der Zahlung, kennt der Neustart die Kennung.
     await (await SharedPreferences.getInstance())
         .setStringList(_merkAuftrag, ['${auftrag.betragCent}', auftrag.fremdKennung, auftrag.weg.name]);
-    await _lauf('Kassieren', () async => _ausgang(await _sumup.kassieren(auftrag)));
+    await _lauf('Kassieren', () async => ausgangText(await _sumup.kassieren(auftrag)));
   }
 
   Widget _knopf(String text, Future<void> Function() tu, {Key? key}) =>
@@ -161,6 +188,24 @@ class _StartseiteState extends State<Startseite> {
                     await _sumup.leserEinstellungen();
                     return 'zurück';
                   })),
+            ]),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _zugriff,
+              obscureText: true,
+              decoration: const InputDecoration(labelText: 'Zugriffstoken'),
+            ),
+            const SizedBox(height: 8),
+            Wrap(spacing: 8, runSpacing: 8, children: [
+              _knopf('Token setzen', () => _lauf('Token setzen', () async {
+                    final token = _zugriff.text.trim();
+                    if (token.isEmpty) {
+                      await _sumup.tapToPayTokenQuelle(null);
+                      return 'Token gelöscht';
+                    }
+                    await _sumup.tapToPayTokenQuelle(() async => SumupToken(accessToken: token));
+                    return 'Token gesetzt';
+                  })),
               _knopf('Tap to Pay prüfen', () => _lauf('Tap to Pay Stand', () async => (await _sumup.tapToPayStand()).name)),
               _knopf('Tap to Pay aktivieren', () => _lauf('Tap to Pay aktivieren', () async {
                     final t = DateTime.now();
@@ -181,7 +226,10 @@ class _StartseiteState extends State<Startseite> {
                 ButtonSegment(value: ZahlWeg.tapToPay, label: Text('Tap to Pay')),
               ],
               selected: {_weg},
-              onSelectionChanged: (s) => setState(() => _weg = s.first),
+              onSelectionChanged: (s) async {
+                setState(() => _weg = s.first);
+                await (await SharedPreferences.getInstance()).setString(_merkWeg, s.first.name);
+              },
             ),
             const SizedBox(height: 8),
             Wrap(spacing: 8, runSpacing: 8, children: [
@@ -190,7 +238,7 @@ class _StartseiteState extends State<Startseite> {
                     final a = _letzter;
                     if (a == null) return 'noch keine Zahlung';
                     final r = await _sumup.spaetesErgebnis(a);
-                    return r == null ? 'nichts gemerkt' : _ausgang(r);
+                    return r == null ? 'nichts gemerkt' : ausgangText(r);
                   })),
               _knopf('Speicher', () => _lauf('Speicher', () async {
                     final s = await _sumup.speicher();

@@ -4,9 +4,12 @@ import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.nfc.NfcAdapter
+import android.os.Build
 import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.embedding.engine.plugins.activity.ActivityAware
 import io.flutter.embedding.engine.plugins.activity.ActivityPluginBinding
+import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.PluginRegistry
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.coroutines.resume
@@ -16,13 +19,21 @@ import kotlinx.coroutines.suspendCancellableCoroutine
  * Pigeon-Host über dem SumUp-SDK. Rohwerte gehen unbewertet an Dart; der
  * Affiliate-Key lebt prozessweit, damit eine neue Engine ihn nicht verliert.
  */
-class KreiseckSumupPlugin(
-  private val sdk: SdkTor = EchtesSdkTor(),
+class KreiseckSumupPlugin internal constructor(
+  private val sdk: SdkTor,
+  private val ttp: TapToPayErzeuger = { TapToPayFabrik.erzeugen(it) },
+  private val ttpEingebaut: Boolean = TapToPayFabrik.eingebaut,
+  private val halter: TokenHalter = TtpProzess.halter,
+  private val haltFuer: (Context) -> ProzessHalt = { DienstHalt(it) },
 ) : FlutterPlugin, ActivityAware, PluginRegistry.ActivityResultListener, SumupNativ {
+
+  constructor() : this(EchtesSdkTor())
 
   internal var kontext: Context? = null
   private var activity: Activity? = null
   private var bindung: ActivityPluginBinding? = null
+  private var bote: BinaryMessenger? = null
+  private var quelleGesetzt = false
 
   companion object {
     @Volatile
@@ -37,12 +48,17 @@ class KreiseckSumupPlugin(
 
   override fun onAttachedToEngine(binding: FlutterPlugin.FlutterPluginBinding) {
     kontext = binding.applicationContext
+    bote = binding.binaryMessenger
     SumupNativ.setUp(binding.binaryMessenger, this)
   }
 
   override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
     SumupNativ.setUp(binding.binaryMessenger, null)
     Vorgaenge.verwaisen(this)
+    // Der Token bleibt im Halter: eine laufende Zahlung braucht ihn weiter.
+    TtpProzess.loeseQuelle(this)
+    quelleGesetzt = false
+    bote = null
     kontext = null
   }
 
@@ -208,6 +224,7 @@ class KreiseckSumupPlugin(
   }
 
   override suspend fun abmelden() {
+    tapToPayBeenden()
     if (!gestartet()) return
     try {
       sdk.abmelden()
@@ -226,9 +243,51 @@ class KreiseckSumupPlugin(
     return SumupSpeicher.stand(ctx)
   }
 
-  override suspend fun tapToPayStand(): TapToPayRoh = TapToPayRoh(eingebaut = false)
+  /**
+   * Prüft Gerät, NFC und Token-Quelle und startet das SDK einmal je Prozess. Die SDK-Klassen
+   * werden erst ab Android 11 angefasst.
+   */
+  override suspend fun tapToPayStand(): TapToPayRoh {
+    if (!ttpEingebaut) return TapToPayRoh(eingebaut = false)
+    geraetGrund()?.let { return ttpGrund(it) }
+    if (!quelleGesetzt || !halter.auffrischen()) return ttpGrund("keinToken")
+    val tor = tor() ?: return ttpGrund("init")
+    TtpStart.sicherstellen(tor, halter).onFailure { return ttpGrund("init", (it as? TtpFehler)?.code) }
+    return TapToPayRoh(eingebaut = true, verfuegbar = true, aktiviert = true)
+  }
 
-  override suspend fun tapToPayAktivieren(): TapToPayRoh = TapToPayRoh(eingebaut = false)
+  /** Auf Android gibt es keine eigene Aktivierung. */
+  override suspend fun tapToPayAktivieren(): TapToPayRoh = tapToPayStand()
+
+  /** `osZuAlt`, `keinNfc`, `nfcAus`, `init` (kein Context) oder `null`, wenn das Gerät passt. */
+  private fun geraetGrund(): String? {
+    if (Build.VERSION.SDK_INT < 30) return "osZuAlt"
+    val ctx = kontext ?: return "init"
+    val nfc = try {
+      NfcAdapter.getDefaultAdapter(ctx)
+    } catch (fehler: Exception) {
+      null
+    } ?: return "keinNfc"
+    val nfcAn = try {
+      nfc.isEnabled
+    } catch (fehler: Exception) {
+      false
+    }
+    return if (nfcAn) null else "nfcAus"
+  }
+
+  private fun ttpGrund(grund: String, code: Int? = null) =
+    TapToPayRoh(eingebaut = true, androidGrund = grund, androidCode = code?.toLong())
+
+  private fun tor(): TapToPayTor? {
+    val ctx = kontext ?: return null
+    return TtpStart.tor { ttp(ctx) }
+  }
+
+  private suspend fun tapToPayBeenden() {
+    if (ttpEingebaut && TtpStart.istGestartet) tor()?.let { TtpStart.beenden(it) }
+    halter.leeren()
+  }
 
   override fun tapToPayProduktname(): String? = null
 
@@ -237,6 +296,8 @@ class KreiseckSumupPlugin(
    * offen: das Ergebnis der Activity kommt trotzdem und wird dann als „spät“ gemerkt, nie verworfen.
    */
   override suspend fun kassieren(auftrag: ZahlAuftrag): ZahlungRoh {
+    // Tap to Pay geht nie in den Leser-Weg, auch nicht ohne eingebautes SDK.
+    if (auftrag.weg == ZahlWeg.TAP_TO_PAY) return tapToPayKassieren(auftrag)
     val fenster = activity ?: return leereZahlung(keinFenster = true)
     val key = schluessel ?: throw nichtGestartet()
     return suspendCancellableCoroutine { fortsetzung ->
@@ -270,5 +331,76 @@ class KreiseckSumupPlugin(
     }
   }
 
+  /**
+   * Zahlung über Tap to Pay. Alles vor [Vorgaenge.oeffnen] heißt: es lief nichts. Danach läuft
+   * die Zahlung prozessweit ([TtpZahlung]); bricht der Aufrufer ab, wird ihr Ergebnis als „spät“
+   * gemerkt, nie verworfen.
+   */
+  private suspend fun tapToPayKassieren(auftrag: ZahlAuftrag): ZahlungRoh {
+    if (!ttpEingebaut) return leereZahlung(ttpEreignis = "nichtEingebaut")
+    val key = schluessel ?: throw nichtGestartet()
+    when (geraetGrund()) {
+      null -> {}
+      "nfcAus" -> return leereZahlung(ttpEreignis = "nfcAus")
+      "init" -> return leereZahlung(ttpEreignis = "nichtEingebaut")
+      else -> return leereZahlung(ttpEreignis = "geraetUngeeignet")
+    }
+    if (!quelleGesetzt) return leereZahlung(ttpEreignis = "keinToken")
+    val tor = tor() ?: return leereZahlung(ttpEreignis = "nichtEingebaut")
+    return suspendCancellableCoroutine { fortsetzung ->
+      // 0 wartend, 1 geliefert, 2 Aufrufer abgebrochen
+      val zustand = AtomicInteger(0)
+      val angelegt = Vorgaenge.oeffnen(Anfrage.KASSIEREN, auftrag.fremdKennung, this) { wert ->
+        val roh = wert as? ZahlungRoh ?: ttpRoh("ohneEreignis", null, false)
+        if (zustand.compareAndSet(0, 1)) {
+          fortsetzung.resume(roh)
+        } else {
+          Vorgaenge.merkeSpaet(auftrag.fremdKennung, roh)
+        }
+      }
+      if (!angelegt) {
+        fortsetzung.resume(leereZahlung(laeuftSchon = true))
+        return@suspendCancellableCoroutine
+      }
+      fortsetzung.invokeOnCancellation { zustand.compareAndSet(0, 2) }
+      TtpZahlung.starten(
+        tor,
+        auftrag,
+        key,
+        halt = kontext?.let(haltFuer) ?: KeinHalt,
+        vorher = {
+          if (!halter.auffrischen()) {
+            leereZahlung(ttpEreignis = "keinToken")
+          } else {
+            // startPayment lief nie: ein gescheiterter oder zu langer Start ist „nichts abgebucht“.
+            TtpStart.sicherstellen(tor, halter).exceptionOrNull()?.let {
+              ttpRoh("startFehler", null, false, code = (it as? TtpFehler)?.code)
+            }
+          }
+        },
+        nachtrag = { roh -> Vorgaenge.merkeSpaet(auftrag.fremdKennung, roh) },
+      ) { roh ->
+        Vorgaenge.beantworten(Anfrage.KASSIEREN, roh)
+      }
+    }
+  }
+
   override fun spaetesErgebnis(fremdKennung: String): ZahlungRoh? = Vorgaenge.spaet(fremdKennung)
+
+  /**
+   * Dart meldet, ob eine Token-Quelle gesetzt ist. Jeder Wechsel leert den Token: eine neue Quelle
+   * kann einen anderen Händler meinen.
+   */
+  override fun tapToPayQuelle(gesetzt: Boolean) {
+    quelleGesetzt = gesetzt
+    halter.leeren()
+    if (gesetzt) {
+      bote?.let { b ->
+        val rueckruf = SumupRueckruf(b)
+        TtpProzess.setzeQuelle(this) { rueckruf.tokenHolen() }
+      }
+    } else {
+      TtpProzess.loeseQuelle(this)
+    }
+  }
 }

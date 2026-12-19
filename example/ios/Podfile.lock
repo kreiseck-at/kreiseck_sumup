@@ -1,6 +1,6 @@
 PODS:
   - Flutter (1.0.0)
-  - kreiseck_sumup (1.0.0):
+  - kreiseck_sumup (1.1.0):
     - Flutter
     - SumUpSDK (= 6.2.1)
   - shared_preferences_foundation (0.0.1):
@@ -27,7 +27,7 @@ EXTERNAL SOURCES:
 
 SPEC CHECKSUMS:
   Flutter: cabc95a1d2626b1b06e7179b784ebcf0c0cde467
-  kreiseck_sumup: b53c6e3b0455da9438c64f1aaf4ec49d5a9a646b
+  kreiseck_sumup: 00699e2714c708d4d0fd470f3b8b73744654e388
   shared_preferences_foundation: 7036424c3d8ec98dfe75ff1667cb0cd531ec82bb
   SumUpSDK: fbb6c1ddde8597bcbfc067cbc40f5b3d3b1e525b
 
