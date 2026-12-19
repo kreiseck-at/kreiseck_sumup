@@ -8,7 +8,8 @@ Das Paket kennt nur Codes und Enums; Texte und Abläufe gehören der App.
 
 `kassieren(SumupAuftrag)` wirft nach dem Start der Zahlung nie und liefert genau einen von vier Ausgängen:
 
-- `SumupBezahlt` – Transaktionscode vorhanden, Kennung, Betrag und Währung passen zum Auftrag.
+- `SumupBezahlt` – Transaktionscode vorhanden; Kennung, Betrag und Währung passen zum Auftrag, soweit das SDK sie meldet
+  (Tap to Pay auf Android meldet keines davon, siehe unten).
 - `SumupAbgelehnt` – das SDK meldet sicher, dass die Karte abgelehnt wurde; nichts abgebucht.
 - `SumupAbgebrochen` (mit `SumupGrund`) – die Zahlung kam nie bis zur Karte; nichts abgebucht.
 - `SumupUnklar` – ob bezahlt wurde, ist nicht sicher. Die App muss nachfragen.
@@ -80,8 +81,10 @@ vergibt. Es kommt nur mit dem Bau-Schalter in die App; ohne Schalter enthält di
   Quelle; sie muss in 10 Sekunden antworten, sonst gilt: kein Token. Der Token lebt nur im Speicher, das Paket
   speichert und protokolliert ihn nie. Ohne Quelle meldet `tapToPayStand()` `nichtAngemeldet`. Eine neu gesetzte
   Quelle verwirft den bisherigen Token und lässt einen laufenden Abruf scheitern: die Quelle einmal setzen (etwa nach
-  der Anmeldung), nicht vor jeder Zahlung. Bei einem Händlerwechsel vorher `abmelden()`, das beendet auch das SDK.
-  Ohne Abmelden scheitert jede Zahlung mit `nichtAngemeldet` (Code 202), auch nach einem App-Neustart.
+  der Anmeldung), nicht vor jeder Zahlung. Bei einem Händlerwechsel vorher `abmelden()`, das beendet auch das SDK,
+  sofern es in diesem App-Lauf schon gestartet war; läuft noch eine Zahlung, erst danach. Ist das SDK noch für den
+  alten Händler angemeldet (auch nach einem App-Neustart), scheitert die erste Zahlung vor der Karte mit
+  `nichtAngemeldet` (Code 202); beim nächsten Kassieren meldet das Paket das SDK neu an.
 
   ```dart
   await sumup.tapToPayTokenQuelle(() async {
@@ -104,7 +107,10 @@ vergibt. Es kommt nur mit dem Bau-Schalter in die App; ohne Schalter enthält di
 - Endet der Prozess der App während einer Zahlung, beendet sich der SDK-Prozess mit. Die Zahlung ist dann unklar;
   bei SumUp steht sie zuerst auf `PENDING`. Endet nur die Flutter-Engine, liefert `spaetesErgebnis` das Ergebnis nach.
 - Meldet das SDK nach 7 Minuten kein Ende, liefert `kassieren` `SumupUnklar` und die Kasse ist wieder frei; kommt das
-  Ergebnis später doch, liefert es `spaetesErgebnis`.
+  Ergebnis später doch, liefert es `spaetesErgebnis`. Dasselbe gilt, wenn das SDK nach einem unklaren Ende doch noch
+  einen Erfolg meldet; nach Ablehnung oder Abbruch liefert `spaetesErgebnis` dann `SumupUnklar` mit Transaktionscode.
+- Das SDK meldet weder Betrag noch Währung noch Kennung zurück und nimmt keine Währung an: kassiert wird in der Währung
+  des Händlerkontos. Die App gibt nur Aufträge in dieser Währung weiter.
 - Jeder Versuch braucht eine neue `fremdKennung`, auch nach einem Abbruch (SumUp legt schon dann einen Eintrag an).
   Nach `SumupUnklar` nie mit derselben Kennung wiederholen, sondern erst klären.
 
@@ -127,8 +133,13 @@ the app adds SumUp's Tap to Pay repository limited to the groups `com.sumup.tap-
 (snippet above). It needs Android 11+ with NFC; the app keeps minSdk 26. The app provides the merchant's access token
 through `tapToPayTokenQuelle`, which must answer within 10 seconds; the token is kept in memory only. Setting a new source
 drops the cached token and fails a fetch in flight, so set it once (e.g. after login), not before every payment;
-call `abmelden()` before switching merchants, which also tears the SDK down. If the SDK reports no end within 7 minutes,
-`kassieren` returns unclear and frees the till; a result arriving later is delivered by `spaetesErgebnis`.
+call `abmelden()` before switching merchants, which also tears the SDK down if it was started in this app run (after a
+running payment has ended). If the SDK is still bound to the previous merchant, e.g. after an app restart, the first
+payment fails before the card with `nichtAngemeldet` (code 202) and the package re-registers it on the next one.
+If the SDK reports no end within 7 minutes, `kassieren` returns unclear and frees the till; a result arriving later is
+delivered by `spaetesErgebnis`, and so is a success reported after an unclear end (after a decline or an abort it is
+delivered as unclear with the transaction code). The SDK reports neither amount nor currency nor `fremdKennung` and
+takes no currency: it charges in the merchant account's currency, so only pass orders in that currency.
 Every attempt needs a new `fremdKennung`; never retry an unclear payment with the same one.
 The SDK adds permissions (camera, NFC, overlay, location), about 30 MB of native libraries per ABI, `largeHeap` and an
 AppCompat application theme, and runs the payment in the process `:tap_to_pay_process`, where the app's
