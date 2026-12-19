@@ -80,8 +80,13 @@ Zahlungsstart ab):
       Grund vorDerKarte, Code null.
 - [x] 1 EUR in der Sandbox mit Karte, zweimal: bezahlt mit Transaktionscode, bei SumUp `SUCCESSFUL`, kontaktlos.
       Ohne PIN (Betrag unter der Grenze).
-- [ ] PIN-Eingabe im Release-Bau (Sandbox, Betrag über der PIN-Grenze, mit einer Plastikkarte). 60 EUR mit Apple Pay:
-      bezahlt, bei SumUp `SUCCESSFUL`, ohne PIN-Abfrage (Apple Pay prüft am Gerät des Zahlers).
+- [x] PIN-Eingabe im Release-Bau (Sandbox, 60 EUR, Plastikkarte, 19.12.2026): PIN-Abfrage kommt, bezahlt, bei SumUp
+      `SUCCESSFUL` mit Online-PIN. 60 EUR mit Apple Pay: bezahlt, ohne PIN-Abfrage (Apple Pay prüft am Gerät des
+      Zahlers).
+- [x] PIN-Eingabe mit Entwickleroptionen an: auch in der Sandbox verweigert (`PinDeveloperModeEnabled`), SumUp zeigt
+      „Couldn't start Tap to Pay“; Ereignis gescheitert 1024, Einstufung unklar, bei SumUp `FAILED`
+- [x] Händlerwechsel ohne Abmelden (App neu gestartet, Token eines anderen Händlers): Kassieren bricht vor der Karte ab,
+      Grund nichtAngemeldet, Code 202 (401 von SumUp). Nach Vergessen geht es.
 - [x] Karte nicht vorhalten, bis die Wartezeit des SDK abläuft: nach rund 240 s zeigt das SDK „Transaction cancelled,
       Timeout“; Ereignis gescheitert, Code 1024 (CardReadFailed), Einstufung unklar. Bei SumUp `FAILED`, wie jeder
       Versuch ohne Karte. Fund und Fix af3de33: nach gut einer Minute fror Android den App-Prozess ein (die

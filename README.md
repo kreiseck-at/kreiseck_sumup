@@ -81,6 +81,7 @@ vergibt. Es kommt nur mit dem Bau-Schalter in die App; ohne Schalter enthält di
   speichert und protokolliert ihn nie. Ohne Quelle meldet `tapToPayStand()` `nichtAngemeldet`. Eine neu gesetzte
   Quelle verwirft den bisherigen Token und lässt einen laufenden Abruf scheitern: die Quelle einmal setzen (etwa nach
   der Anmeldung), nicht vor jeder Zahlung. Bei einem Händlerwechsel vorher `abmelden()`, das beendet auch das SDK.
+  Ohne Abmelden scheitert jede Zahlung mit `nichtAngemeldet` (Code 202), auch nach einem App-Neustart.
 
   ```dart
   await sumup.tapToPayTokenQuelle(() async {
