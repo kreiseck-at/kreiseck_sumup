@@ -8,7 +8,8 @@ Gerät: Galaxy A54 (SM-A546B), Android 17, Leser Solo Lite (UL924)  Fassung: 1.0
 
 - [x] Starten: gestartet
 - [x] Anmelden mit Fenster: angemeldet (Code 1)
-- [ ] Anmelden mit Token (Sandbox) – braucht den Server (Plan 3)
+- [x] Anmelden mit Token (Sandbox, API-Schlüssel, 19.12.2026): angemeldet ohne SumUp-Fenster, Händler erkannt; danach
+      1 EUR mit dem Solo Lite bezahlt, bei SumUp `SUCCESSFUL`. Offen: dasselbe mit einem OAuth-Token.
 - [x] Händler: Händlernummer und EUR
 - [x] Leser einrichten: Solo Lite gekoppelt, Speicher meldet den Lesernamen
 - [x] 1 EUR bezahlt (Code 1, 100 Cent, Transaktionscode)
