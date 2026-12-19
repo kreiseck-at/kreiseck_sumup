@@ -394,7 +394,8 @@ class KassierenTapToPayTest {
   @Test
   fun `eine Zahlung, die nie endet, sperrt den Neustart nicht fuer immer`() = runBlocking {
     TtpZahlung.wache = 100
-    TtpZahlung.nachfrist = 300
+    // Lang genug, dass die zweite Zahlung auch auf einem langsamen Rechner vorher beginnt.
+    TtpZahlung.nachfrist = 1_500
     val weiter = CompletableDeferred<Unit>()
     var n = 0
     tor.zahlung = { _, _, _ ->
