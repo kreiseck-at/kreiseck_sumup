@@ -106,6 +106,8 @@ vergibt. Es kommt nur mit dem Bau-Schalter in die App; ohne Schalter enthält di
   Kassieren startet das Paket das SDK dann selbst neu; ein App-Neustart allein hilft dagegen nicht.
 - Endet der Prozess der App während einer Zahlung, beendet sich der SDK-Prozess mit. Die Zahlung ist dann unklar;
   bei SumUp steht sie zuerst auf `PENDING`. Endet nur die Flutter-Engine, liefert `spaetesErgebnis` das Ergebnis nach.
+- Verlässt der Händler das Zahlfenster (Startbildschirm, App-Wechsel), bricht das SDK die Zahlung ab: `SumupUnklar`,
+  Code 1023. Das stehen gebliebene Fenster schließt das Paket vor der nächsten Zahlung.
 - Meldet das SDK nach 7 Minuten kein Ende, liefert `kassieren` `SumupUnklar` und die Kasse ist wieder frei; kommt das
   Ergebnis später doch, liefert es `spaetesErgebnis`. Dasselbe gilt, wenn das SDK nach einem unklaren Ende doch noch
   einen Erfolg meldet; nach Ablehnung oder Abbruch liefert `spaetesErgebnis` dann `SumupUnklar` mit Transaktionscode.
@@ -136,6 +138,8 @@ drops the cached token and fails a fetch in flight, so set it once (e.g. after l
 call `abmelden()` before switching merchants, which also tears the SDK down if it was started in this app run (after a
 running payment has ended). If the SDK is still bound to the previous merchant, e.g. after an app restart, the first
 payment fails before the card with `nichtAngemeldet` (code 202) and the package re-registers it on the next one.
+Leaving the payment window (home screen, app switch) makes the SDK cancel the payment: unclear, code 1023; the package
+closes the leftover window before the next payment.
 If the SDK reports no end within 7 minutes, `kassieren` returns unclear and frees the till; a result arriving later is
 delivered by `spaetesErgebnis`, and so is a success reported after an unclear end (after a decline or an abort it is
 delivered as unclear with the transaction code). The SDK reports neither amount nor currency nor `fremdKennung` and

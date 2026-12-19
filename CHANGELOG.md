@@ -10,6 +10,8 @@
 - `SumupUnklar` trägt `transaktionsCode` und `haendler`, sofern das SDK sie kennt.
 - Android-Tap-to-Pay: Wird das SDK unbrauchbar („Couldn't start Tap to Pay“, Code 0), startet das Paket es vor der
   nächsten Zahlung neu. Ebenso, wenn es noch für einen anderen Händler angemeldet ist (Code 202).
+- Android-Tap-to-Pay: Ein Zahlfenster, das der Händler über den Startbildschirm verlassen hat, schließt das Paket vor
+  der nächsten Zahlung. Sonst zeigte Android nur das alte Fenster, und die neue Zahlung bekäme kein Ende.
 - Eigene Attrappen mit `implements KreiseckSumup` brauchen `tapToPayTokenQuelle`.
 - Beispiel-App: Feld für den Zugriffstoken.
 

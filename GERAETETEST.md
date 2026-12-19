@@ -88,6 +88,17 @@ Zahlungsstart ab):
       „Couldn't start Tap to Pay“; Ereignis gescheitert 1024, Einstufung unklar, bei SumUp `FAILED`
 - [x] Händlerwechsel ohne Abmelden (App neu gestartet, Token eines anderen Händlers): Kassieren bricht vor der Karte ab,
       Grund nichtAngemeldet, Code 202 (401 von SumUp). Nach Vergessen geht es.
+- [x] Dasselbe ohne Vergessen (19.12.2026, Fassung mit Neuanmeldung nach 202): erste Zahlung 202 vor der Karte, die
+      zweite läuft schon über den neuen Händler. Auch zurück, nach einer gescheiterten Sicherheitsprüfung (301) und
+      App-Neustart: erste Zahlung unklar (Code 0), ab der zweiten das Karten-Fenster; bei SumUp nichts gebucht.
+- [x] Kassieren, Abbrechen, Vergessen, zweimal Kassieren (19.12.2026, dieselbe Fassung): jedes Mal das Karten-Fenster,
+      Abbruch bleibt „abgebrochen“
+- [x] Karten-Fenster über den Startbildschirm verlassen (19.12.2026): das SDK bricht die Zahlung sofort ab (Ereignis
+      gescheitert, Code 1023, unklar; bei SumUp `FAILED`), sein Fenster bleibt in einer eigenen Aufgabe stehen. Fund: das
+      nächste Kassieren holte nur dieses Fenster nach vorne, das SDK meldete dafür kein Ereignis, die Kasse wartete bis
+      zur Wache. Fix: das Paket schließt das alte Fenster vor der nächsten Zahlung; dreimal hintereinander geprüft.
+- [x] Neue Zahlung, während eine hängende noch offen ist (Probe-Bau mit kurzer Wache, 19.12.2026): die Ereignisse der
+      neuen kommen nur bei ihr an, die hängende bekommt keines davon
 - [x] Karte nicht vorhalten, bis die Wartezeit des SDK abläuft: nach rund 240 s zeigt das SDK „Transaction cancelled,
       Timeout“; Ereignis gescheitert, Code 1024 (CardReadFailed), Einstufung unklar. Bei SumUp `FAILED`, wie jeder
       Versuch ohne Karte. Fund und Fix af3de33: nach gut einer Minute fror Android den App-Prozess ein (die
