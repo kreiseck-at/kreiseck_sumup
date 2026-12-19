@@ -273,6 +273,8 @@ class KassierenTapToPayTest {
       assertEquals("fertig", kassiere().ttpEreignis)
       assertEquals("fertig", kassiere().ttpEreignis)
       assertEquals(listOf("init", "zahlen", "beenden", "init", "init", "zahlen", "zahlen"), tor.aufrufe)
+      // Die Antwort kommt vor dem Ende der Zahlung: erst danach darf die nächste Runde den Halt leeren.
+      warteBis { TtpZahlung.keineLaeuft() }
     }
   }
 
@@ -416,6 +418,38 @@ class KassierenTapToPayTest {
     delay(50)
     assertTrue(TtpZahlung.keineLaeuft())
     assertEquals(listOf("an", "aus", "an", "aus"), halt.stand())
+  }
+
+  @Test
+  fun `vor jeder Zahlung wird ein uebrig gebliebenes Fenster des SDK geschlossen`() = runBlocking {
+    tor.zahlung = folge(TtpEreignis.Gescheitert(null, 1023))
+    kassiere()
+    warteBis { halt.stand() == listOf("an", "aus") }
+    tor.zahlung = folge(TtpEreignis.Fertig(ta1))
+    assertEquals("fertig", kassiere().ttpEreignis)
+    assertEquals(listOf(0, 1), tor.fensterZu)
+  }
+
+  @Test
+  fun `das Fenster einer laufenden Zahlung bleibt offen`() = runBlocking {
+    TtpZahlung.wache = 100
+    val erste = CompletableDeferred<Unit>()
+    var n = 0
+    tor.zahlung = { _, _, _ ->
+      if (n++ == 0) flow { erste.await(); emit(TtpEreignis.Fertig(ta1)) } else folge(TtpEreignis.Fertig(ta1))(0, "", "")
+    }
+    val p = plugin(eingebaut = true)
+    assertEquals("zeitAbgelaufen", withTimeout(5_000) { p.kassieren(auftrag) }.ttpEreignis)
+    assertEquals("fertig", withTimeout(5_000) { p.kassieren(auftrag.copy(fremdKennung = "K-2")) }.ttpEreignis)
+    erste.complete(Unit)
+    assertEquals(listOf(0), tor.fensterZu)
+  }
+
+  @Test
+  fun `laesst sich das alte Fenster nicht schliessen, wird trotzdem gezahlt`() {
+    tor.fensterFehler = IllegalStateException("weg")
+    tor.zahlung = folge(TtpEreignis.Fertig(ta1))
+    assertEquals("fertig", kassiere().ttpEreignis)
   }
 
   @Test

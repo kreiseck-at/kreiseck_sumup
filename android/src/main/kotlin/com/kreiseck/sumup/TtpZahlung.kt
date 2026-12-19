@@ -123,6 +123,15 @@ internal object TtpZahlung {
     fun nichtMehrLaufend() {
       if (gezaehlt.compareAndSet(true, false)) synchronized(haltSperre) { if (--laufend == 0) halt.aus() }
     }
+    // Ein Fenster einer laufenden Zahlung bleibt offen: es zu schließen, bräche sie ab.
+    if (keineLaeuft()) {
+      try {
+        tor.altesFensterSchliessen()
+      } catch (fehler: Exception) {
+        if (fehler is CancellationException) throw fehler
+        // Gezahlt wird trotzdem; schlimmstenfalls endet die Zahlung an der Wache.
+      }
+    }
     synchronized(haltSperre) { if (laufend++ == 0) halt.an() }
     val waechter = bereich.launch {
       delay(wache)

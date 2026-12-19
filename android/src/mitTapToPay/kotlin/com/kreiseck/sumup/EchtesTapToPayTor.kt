@@ -5,6 +5,7 @@ import com.sumup.taptopay.TapToPay
 import com.sumup.taptopay.TapToPayApiProvider
 import com.sumup.taptopay.auth.AuthTokenProvider
 import com.sumup.taptopay.exception.api.TapToPayException
+import com.sumup.taptopay.payment.PaymentActivity
 import com.sumup.taptopay.payment.domain.model.api.AffiliateModel
 import com.sumup.taptopay.payment.domain.model.api.CheckoutData
 import com.sumup.taptopay.payment.domain.model.api.PaymentEvent
@@ -14,7 +15,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.mapNotNull
 
 /** Einzige Stelle mit SumUp-Tap-to-Pay-Klassen: übersetzt deren Ereignisse und Fehler. */
-internal class EchtesTapToPayTor(context: Context) : TapToPayTor {
+internal class EchtesTapToPayTor(private val context: Context) : TapToPayTor {
   private val api: TapToPay = TapToPayApiProvider.provide(context)
 
   override suspend fun init(token: () -> String): Result<Unit> =
@@ -25,6 +26,8 @@ internal class EchtesTapToPayTor(context: Context) : TapToPayTor {
         },
       ),
     )
+
+  override suspend fun altesFensterSchliessen() = ZahlFenster.schliessen(context, PaymentActivity::class.java.name)
 
   override fun zahlen(betragCent: Long, fremdKennung: String, key: String): Flow<TtpEreignis> {
     val daten = CheckoutData(

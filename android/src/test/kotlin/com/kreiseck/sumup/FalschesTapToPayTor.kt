@@ -33,6 +33,15 @@ internal class FalschesTapToPayTor : TapToPayTor {
     return Result.success(Unit)
   }
 
+  /** Wie viele Zahlungen schon begonnen hatten, als ein altes Fenster geschlossen wurde. */
+  val fensterZu = mutableListOf<Int>()
+  var fensterFehler: RuntimeException? = null
+
+  override suspend fun altesFensterSchliessen() {
+    fensterZu += aufrufe.count { it == "zahlen" }
+    fensterFehler?.let { throw it }
+  }
+
   override fun zahlen(betragCent: Long, fremdKennung: String, key: String): Flow<TtpEreignis> {
     aufrufe += "zahlen"
     return zahlung(betragCent, fremdKennung, key)

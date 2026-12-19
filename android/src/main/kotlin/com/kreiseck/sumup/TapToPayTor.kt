@@ -44,6 +44,9 @@ internal interface TapToPayTor {
   /** Startet das SDK; Fehler als [TtpFehler]. */
   suspend fun init(token: () -> String): Result<Unit>
 
+  /** Schließt ein Fenster des SDK, das von einer beendeten Zahlung übrig ist. */
+  suspend fun altesFensterSchliessen()
+
   /** Startet eine Zahlung; wirft [TtpFehler]. */
   fun zahlen(betragCent: Long, fremdKennung: String, key: String): Flow<TtpEreignis>
 
