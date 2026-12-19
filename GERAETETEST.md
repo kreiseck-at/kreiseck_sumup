@@ -105,6 +105,8 @@ Zahlungsstart ab):
       gescheitert, Code 1023, unklar; bei SumUp `FAILED`), sein Fenster bleibt in einer eigenen Aufgabe stehen. Fund: das
       nächste Kassieren holte nur dieses Fenster nach vorne, das SDK meldete dafür kein Ereignis, die Kasse wartete bis
       zur Wache. Fix: das Paket schließt das alte Fenster vor der nächsten Zahlung; dreimal hintereinander geprüft.
+- [x] Zwei Zahlungen direkt hintereinander (Sandbox, je 1 EUR, 19.12.2026, Fassung mit dem Schließen alter Fenster):
+      beide bezahlt, bei SumUp `SUCCESSFUL`, kontaktlos
 - [x] Neue Zahlung, während eine hängende noch offen ist (Probe-Bau mit kurzer Wache, 19.12.2026): die Ereignisse der
       neuen kommen nur bei ihr an, die hängende bekommt keines davon
 - [x] Karte nicht vorhalten, bis die Wartezeit des SDK abläuft: nach rund 240 s zeigt das SDK „Transaction cancelled,
