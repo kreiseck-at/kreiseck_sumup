@@ -50,7 +50,8 @@ internal object TtpStart {
   @Volatile
   private var gestartet = false
 
-  // Vorgemerkt, wenn das SDK unbrauchbar ist ([TtpZahlung.UNBRAUCHBAR]): vor dem nächsten Start beenden.
+  // Vorgemerkt, wenn das SDK unbrauchbar oder für einen anderen Händler angemeldet ist ([TtpZahlung]) oder während
+  // einer Zahlung abgemeldet wurde: vor dem nächsten Start beenden.
   @Volatile
   private var neustart = false
 
@@ -118,25 +119,32 @@ internal object TtpStart {
     }
   }
 
-  /** Nur unter der Sperre. */
+  /** Nur unter der Sperre. Schon ab hier gilt das SDK als nicht gestartet: keine Zahlung fällt in das Herunterfahren. */
   private suspend fun beendeSdk(tor: TapToPayTor) {
+    gestartet = false
+    neustart = false
+    beendet = true
     try {
       tor.beenden()
     } catch (fehler: Exception) {
       // Beenden räumt nur auf; der nächste Start versucht es ohnehin neu.
     }
-    gestartet = false
-    neustart = false
-    beendet = true
   }
 
+  /**
+   * Beendet das SDK; läuft noch eine Zahlung, erst vor dem nächsten Start. Wartet höchstens [frist]. Ein hängendes
+   * Beenden läuft im Hintergrund weiter und behält die Sperre, damit kein Start in das Herunterfahren fällt.
+   */
   suspend fun beenden(tor: TapToPayTor) {
     val m = synchronized(this) { sperre }
-    withTimeoutOrNull(frist) {
+    val lauf = bereich.async {
       m.withLock {
-        if (gestartet) beendeSdk(tor)
+        if (gestartet) {
+          if (TtpZahlung.keineLaeuft()) beendeSdk(tor) else neustartVormerken()
+        }
       }
     }
+    withTimeoutOrNull(frist) { lauf.await() }
   }
 
   @Synchronized

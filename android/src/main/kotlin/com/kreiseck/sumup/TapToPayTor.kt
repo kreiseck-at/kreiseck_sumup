@@ -24,6 +24,15 @@ internal sealed interface TtpEreignis {
   data class Unbekannt(val aus: TtpAusgabe?) : TtpEreignis
 }
 
+internal fun TtpEreignis.ausgabe(): TtpAusgabe? = when (this) {
+  TtpEreignis.KarteGesehen -> null
+  is TtpEreignis.Fertig -> aus
+  is TtpEreignis.Geschlossen -> aus
+  is TtpEreignis.Gescheitert -> aus
+  is TtpEreignis.Abgebrochen -> aus
+  is TtpEreignis.Unbekannt -> aus
+}
+
 /** Fehler des SDK mit seinem Code; der Text bleibt leer, damit nie ein Token hineingerät. */
 internal class TtpFehler(val code: Int?) : Exception()
 

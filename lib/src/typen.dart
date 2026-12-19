@@ -38,7 +38,8 @@ sealed class SumupAusgang {
   int? get code;
 }
 
-/// Bezahlt: Transaktionscode da, Kennung, Betrag und Währung passen.
+/// Bezahlt: Transaktionscode da; Kennung, Betrag und Währung passen, soweit das SDK sie meldet.
+/// Tap to Pay auf Android meldet keines davon: [betragCent], [waehrung] und [fremdKennung] sind dort `null`.
 final class SumupBezahlt extends SumupAusgang {
   const SumupBezahlt({
     required this.transaktionsCode,
@@ -111,6 +112,7 @@ class SumupAuftrag {
 
   final int betragCent;
   final String fremdKennung;
+  /// Tap to Pay auf Android nimmt keine Währung an und kassiert in der Währung des Händlerkontos.
   final String waehrung;
   final String? titel;
   final ZahlWeg weg;

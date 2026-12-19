@@ -12,6 +12,9 @@ internal class FalschesTapToPayTor : TapToPayTor {
 
   /** init kehrt nie zurück und lässt sich nicht abbrechen. */
   var initHaengt = false
+
+  /** beenden kehrt nie zurück und lässt sich nicht abbrechen. */
+  var beendenHaengt = false
   var zahlung: (Long, String, String) -> Flow<TtpEreignis> = { _, _, _ -> emptyFlow() }
 
   /** So oft meldet init nach einem beenden noch „schon gestartet“ (107): das echte SDK fährt verzögert herunter. */
@@ -37,6 +40,7 @@ internal class FalschesTapToPayTor : TapToPayTor {
 
   override suspend fun beenden(): Result<Unit> {
     aufrufe += "beenden"
+    if (beendenHaengt) suspendCoroutine<Unit> { }
     nochGestartet = nachBeendenNochGestartet
     return Result.success(Unit)
   }

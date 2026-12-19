@@ -344,6 +344,97 @@ class KassierenTapToPayTest {
   }
 
   @Test
+  fun `Erfolg nach einem unklaren Ende wird als spaetes Ergebnis gemerkt`() = runBlocking {
+    tor.zahlung = folge(TtpEreignis.Unbekannt(null), TtpEreignis.Geschlossen(ta1))
+    val p = plugin(eingebaut = true)
+    assertEquals("unbekannt", kassiere(p).ttpEreignis)
+    var spaet: ZahlungRoh? = null
+    warteBis { p.spaetesErgebnis("K-1").also { spaet = it } != null }
+    assertEquals("geschlossen", spaet?.ttpEreignis)
+    assertEquals(true, spaet?.erfolg)
+    assertEquals("TA1", spaet?.transaktionsCode)
+  }
+
+  @Test
+  fun `Erfolg nach Ablehnung oder Abbruch wird nur als unklar gemerkt`() = runBlocking {
+    for (erstes in listOf(TtpEreignis.Gescheitert(ta1, 1025), TtpEreignis.Abgebrochen(null))) {
+      tor.zahlung = folge(erstes, TtpEreignis.Geschlossen(ta1))
+      val p = plugin(eingebaut = true)
+      assertNull(kassiere(p).erfolg)
+      var spaet: ZahlungRoh? = null
+      warteBis { p.spaetesErgebnis("K-1").also { spaet = it } != null }
+      // Widerspruch des SDK: nie „bezahlt“, aber der Transaktionscode geht nicht verloren.
+      assertNull(spaet?.erfolg)
+      assertEquals("TA1", spaet?.transaktionsCode)
+    }
+  }
+
+  @Test
+  fun `Abbruch mit Kartenziffern gilt als Karte gesehen`() {
+    tor.zahlung = folge(TtpEreignis.Abgebrochen(ta1))
+    assertTrue(kassiere().ttpKarteGesehen)
+    tor.zahlung = folge(TtpEreignis.Abgebrochen(ta1.copy(endziffern = "")))
+    assertFalse(kassiere().ttpKarteGesehen)
+  }
+
+  @Test
+  fun `falscher Haendler vor der Karte meldet das SDK vor der naechsten Zahlung neu an`() = runBlocking {
+    tor.zahlung = folge(TtpEreignis.Gescheitert(null, 202))
+    val erste = kassiere()
+    assertEquals(202L, erste.ttpFehlerCode)
+    warteBis { halt.stand() == listOf("an", "aus") }
+    assertEquals(listOf("init", "zahlen"), tor.aufrufe)
+    tor.zahlung = folge(TtpEreignis.Fertig(ta1))
+    assertEquals("fertig", kassiere().ttpEreignis)
+    assertEquals(listOf("init", "zahlen", "beenden", "init", "zahlen"), tor.aufrufe)
+  }
+
+  @Test
+  fun `eine Zahlung, die nie endet, sperrt den Neustart nicht fuer immer`() = runBlocking {
+    TtpZahlung.wache = 100
+    TtpZahlung.nachfrist = 300
+    val weiter = CompletableDeferred<Unit>()
+    var n = 0
+    tor.zahlung = { _, _, _ ->
+      when (n++) {
+        0 -> flow { weiter.await(); emit(TtpEreignis.Fertig(ta1)) }
+        1 -> folge(TtpEreignis.Gescheitert(null, 0))(0, "", "")
+        else -> folge(TtpEreignis.Fertig(ta1))(0, "", "")
+      }
+    }
+    val p = plugin(eingebaut = true)
+    assertEquals("zeitAbgelaufen", withTimeout(5_000) { p.kassieren(auftrag) }.ttpEreignis)
+    assertEquals(listOf("an"), halt.stand())
+    assertEquals("gescheitert", withTimeout(5_000) { p.kassieren(auftrag.copy(fremdKennung = "K-2")) }.ttpEreignis)
+    warteBis { halt.stand() == listOf("an", "aus") }
+    assertEquals("fertig", withTimeout(5_000) { p.kassieren(auftrag.copy(fremdKennung = "K-3")) }.ttpEreignis)
+    assertEquals(listOf("init", "zahlen", "zahlen", "beenden", "init", "zahlen"), tor.aufrufe)
+    warteBis { halt.stand() == listOf("an", "aus", "an", "aus") }
+    // Das Ergebnis der hängenden Zahlung kommt trotzdem noch an und zählt nicht doppelt als beendet.
+    weiter.complete(Unit)
+    warteBis { p.spaetesErgebnis("K-1") != null }
+    delay(50)
+    assertTrue(TtpZahlung.keineLaeuft())
+    assertEquals(listOf("an", "aus", "an", "aus"), halt.stand())
+  }
+
+  @Test
+  fun `Abmelden waehrend einer Zahlung beendet das SDK erst danach`() = runBlocking {
+    val weiter = CompletableDeferred<Unit>()
+    tor.zahlung = { _, _, _ -> flow { weiter.await(); emit(TtpEreignis.Fertig(ta1)) } }
+    val p = plugin(eingebaut = true)
+    val lauf = async(start = CoroutineStart.UNDISPATCHED) { p.kassieren(auftrag) }
+    warteBis { tor.aufrufe.contains("zahlen") }
+    withTimeout(5_000) { p.abmelden() }
+    assertFalse(tor.aufrufe.contains("beenden"))
+    weiter.complete(Unit)
+    assertEquals("fertig", withTimeout(5_000) { lauf.await() }.ttpEreignis)
+    warteBis { halt.stand() == listOf("an", "aus") }
+    assertEquals("fertig", withTimeout(5_000) { p.kassieren(auftrag.copy(fremdKennung = "K-2")) }.ttpEreignis)
+    assertEquals(listOf("init", "zahlen", "beenden", "init", "zahlen"), tor.aufrufe)
+  }
+
+  @Test
   fun `Start scheitert mit 302`() {
     tor.initFehler = TtpFehler(302)
     val roh = kassiere()

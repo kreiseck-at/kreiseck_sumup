@@ -4,8 +4,11 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.nfc.NfcAdapter
 import androidx.test.core.app.ApplicationProvider
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -208,6 +211,23 @@ class TapToPayStandTest {
     stand()
     runBlocking { plugin.abmelden() }
     assertEquals(listOf("init", "beenden"), tor.aufrufe)
+  }
+
+  @Test
+  fun `haengendes Beenden haelt das Abmelden nicht fest und startet nie daneben`() {
+    stand()
+    TtpStart.frist = 200
+    tor.beendenHaengt = true
+    val vorher = geholt
+    // Eigener Bereich: ein Abmelden, das nie zurückkehrt, soll den Test scheitern lassen, nicht anhalten.
+    val abmelden = CoroutineScope(Dispatchers.IO).async { plugin.abmelden() }
+    runBlocking { withTimeout(3_000) { abmelden.await() } }
+    // Solange das Beenden hängt, beginnt kein Start: er käme dem Herunterfahren in die Quere.
+    val r = stand()
+    assertEquals("init", r.androidGrund)
+    assertEquals(listOf("init", "beenden"), tor.aufrufe)
+    // Der Token ist trotzdem weg.
+    assertEquals(vorher + 1, geholt)
   }
 
   @Test
